@@ -503,7 +503,11 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
 
     if (cafeMap[gameId]) {
       setSelectedCafeGameKey(cafeMap[gameId]);
-      setShowCafeRoomModal(true);
+      if (cafeMap[gameId] === 'ludo') {
+        setShowCinematicIntro(true);
+      } else {
+        setShowCafeRoomModal(true);
+      }
       return;
     }
 

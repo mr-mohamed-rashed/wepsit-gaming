@@ -28,121 +28,76 @@ export function MythicSplashScreenIntro({ onComplete, lang, isMuted }: Cinematic
         ctx.resume().catch(() => {});
       }
       const now = ctx.currentTime;
+      const masterFilter = ctx.createBiquadFilter();
+      masterFilter.type = 'lowpass';
+      masterFilter.frequency.setValueAtTime(1900, now);
+      masterFilter.Q.setValueAtTime(0.7, now);
+      masterFilter.connect(ctx.destination);
+
+      const playPadNote = (freq: number, delay: number, dur: number, vol = 0.08, wave: OscillatorType = 'triangle') => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = wave;
+        osc.frequency.setValueAtTime(freq, now + delay);
+        gain.gain.setValueAtTime(0.0001, now + delay);
+        gain.gain.linearRampToValueAtTime(vol, now + delay + 0.09);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
+        osc.connect(gain);
+        gain.connect(masterFilter);
+        osc.start(now + delay);
+        osc.stop(now + delay + dur + 0.02);
+      };
 
       if (type === 'portal') {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(80, now);
-        osc.frequency.exponentialRampToValueAtTime(160, now + 0.4);
-        osc.frequency.exponentialRampToValueAtTime(40, now + 0.8);
-        gain.gain.setValueAtTime(0.4, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.8);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.8);
+        // Warm sub-bass swell + golden harp arpeggio
+        const sub = ctx.createOscillator();
+        const subGain = ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(65, now);
+        sub.frequency.exponentialRampToValueAtTime(110, now + 0.45);
+        sub.frequency.exponentialRampToValueAtTime(55, now + 0.9);
+        subGain.gain.setValueAtTime(0.001, now);
+        subGain.gain.linearRampToValueAtTime(0.28, now + 0.15);
+        subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+        sub.connect(subGain);
+        subGain.connect(masterFilter);
+        sub.start(now);
+        sub.stop(now + 0.92);
 
-        [880, 1320, 1760].forEach((freq, idx) => {
-          const bOsc = ctx.createOscillator();
-          const bGain = ctx.createGain();
-          bOsc.type = 'triangle';
-          bOsc.frequency.setValueAtTime(freq, now + idx * 0.08);
-          bGain.gain.setValueAtTime(0.15, now + idx * 0.08);
-          bGain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.5);
-          bOsc.connect(bGain);
-          bGain.connect(ctx.destination);
-          bOsc.start(now + idx * 0.08);
-          bOsc.stop(now + idx * 0.08 + 0.5);
+        [261.63, 329.63, 392.0, 523.25, 659.25].forEach((freq, idx) => {
+          playPadNote(freq, idx * 0.07, 0.7, 0.09, 'sine');
         });
       } else if (type === 'underwater') {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(220, now);
-        osc.frequency.exponentialRampToValueAtTime(110, now + 0.4);
-        gain.gain.setValueAtTime(0.35, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.5);
-
-        [440, 587, 659, 880].forEach((f, i) => {
-          const bOsc = ctx.createOscillator();
-          const bGain = ctx.createGain();
-          bOsc.type = 'sine';
-          bOsc.frequency.setValueAtTime(f, now + 0.08 + i * 0.1);
-          bOsc.frequency.exponentialRampToValueAtTime(f * 1.4, now + 0.08 + i * 0.1 + 0.08);
-          bGain.gain.setValueAtTime(0.12, now + 0.08 + i * 0.1);
-          bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08 + i * 0.1 + 0.1);
-          bOsc.connect(bGain);
-          bGain.connect(ctx.destination);
-          bOsc.start(now + 0.08 + i * 0.1);
-          bOsc.stop(now + 0.08 + i * 0.1 + 0.1);
+        // Serene liquid crystal shimmer
+        [293.66, 369.99, 440.0, 587.33].forEach((freq, idx) => {
+          playPadNote(freq, idx * 0.08, 0.65, 0.08, 'sine');
         });
       } else if (type === 'pharaoh') {
-        [293.66, 370, 440, 587.33].forEach((freq, idx) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(freq, now + idx * 0.06);
-          gain.gain.setValueAtTime(0.01, now + idx * 0.06);
-          gain.gain.linearRampToValueAtTime(0.16, now + idx * 0.06 + 0.08);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.6);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now + idx * 0.06);
-          osc.stop(now + idx * 0.06 + 0.6);
+        // Noble warm brass/strings chord (D major / Hijaz feel, filtered triangle)
+        [146.83, 220.0, 293.66, 369.99, 440.0].forEach((freq, idx) => {
+          playPadNote(freq, idx * 0.05, 0.75, 0.08, 'triangle');
         });
       } else if (type === 'space') {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(320, now);
-        osc.frequency.exponentialRampToValueAtTime(1900, now + 0.35);
-        gain.gain.setValueAtTime(0.2, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.5);
-
-        const osc2 = ctx.createOscillator();
-        const gain2 = ctx.createGain();
-        osc2.type = 'square';
-        osc2.frequency.setValueAtTime(523.25, now + 0.08);
-        gain2.gain.setValueAtTime(0.1, now + 0.08);
-        gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-        osc2.connect(gain2);
-        gain2.connect(ctx.destination);
-        osc2.start(now + 0.08);
-        osc2.stop(now + 0.4);
+        // Cosmic harmonic swell (smooth sine + detuned triangle)
+        [196.0, 293.66, 392.0, 493.88, 587.33].forEach((freq, idx) => {
+          playPadNote(freq, idx * 0.06, 0.75, 0.075, idx % 2 === 0 ? 'sine' : 'triangle');
+        });
       } else if (type === 'finale') {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(190, now);
-        osc.frequency.exponentialRampToValueAtTime(25, now + 0.5);
-        gain.gain.setValueAtTime(0.85, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.5);
+        // Epic Royal Finale: deep warm impact + grand C-major9 chord
+        const boom = ctx.createOscillator();
+        const boomGain = ctx.createGain();
+        boom.type = 'sine';
+        boom.frequency.setValueAtTime(130, now);
+        boom.frequency.exponentialRampToValueAtTime(38, now + 0.65);
+        boomGain.gain.setValueAtTime(0.45, now);
+        boomGain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+        boom.connect(boomGain);
+        boomGain.connect(masterFilter);
+        boom.start(now);
+        boom.stop(now + 0.68);
 
-        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
-          const fOsc = ctx.createOscillator();
-          const fGain = ctx.createGain();
-          fOsc.type = 'sawtooth';
-          fOsc.frequency.setValueAtTime(freq, now + 0.04 + idx * 0.05);
-          fGain.gain.setValueAtTime(0.01, now + 0.04 + idx * 0.05);
-          fGain.gain.linearRampToValueAtTime(0.18, now + 0.04 + idx * 0.05 + 0.08);
-          fGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04 + idx * 0.05 + 0.7);
-          fOsc.connect(fGain);
-          fGain.connect(ctx.destination);
-          fOsc.start(now + 0.04 + idx * 0.05);
-          fOsc.stop(now + 0.04 + idx * 0.05 + 0.7);
+        [261.63, 329.63, 392.0, 523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+          playPadNote(freq, 0.03 + idx * 0.045, 0.95, 0.09, idx < 3 ? 'triangle' : 'sine');
         });
       }
     } catch {}
