@@ -10,6 +10,7 @@ import InteractionPanel from './InteractionPanel';
 import StakeSelectorModal, { GameTableOption, GHOST_BOTS } from './StakeSelectorModal';
 import LudoRoomModal, { LudoRoomConfig } from './LudoRoomModal';
 import CafeRoomModal, { CafeGameKey, CafeRoomConfig } from './CafeRoomModal';
+import QuickMatchModal, { QuickMatchGameKey, QuickMatchConfig } from './QuickMatchModal';
 import { MythicSplashScreenIntro } from '@/app/games/ludo/ludoSplashIntro';
 import { GAMES_CONFIG } from '@/config/gamesConfig';
 
@@ -59,6 +60,9 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
   const [showCinematicIntro, setShowCinematicIntro] = useState(false);
   const [selectedCafeGameKey, setSelectedCafeGameKey] = useState<CafeGameKey>('ludo');
   const [cafeRoomConfig, setCafeRoomConfig] = useState<CafeRoomConfig | null>(null);
+  const [showQuickMatchModal, setShowQuickMatchModal] = useState(false);
+  const [selectedQuickMatchKey, setSelectedQuickMatchKey] = useState<QuickMatchGameKey>('billiards');
+  const [quickMatchConfig, setQuickMatchConfig] = useState<QuickMatchConfig | null>(null);
   const [activeDrawerTab, setActiveDrawerTab] = useState<'level' | 'quests' | 'chat' | null>(null);
   const [chatPopupView, setChatPopupView] = useState<'lobby' | 'friends'>('lobby');
   const [pendingGameTitle, setPendingGameTitle] = useState('');
@@ -504,17 +508,11 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
       return;
     }
 
-    if (gameId === 'billiards-game') {
-      setSelectedStakeConfig(null);
-      setPendingGameMode('billiards');
-      setActiveGame('billiards');
-      setShowGameModal(true);
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('active_game_session', JSON.stringify({
-          game: 'billiards',
-          timestamp: Date.now(),
-        }));
-      }
+    if (gameId === 'billiards-game' || gameId === 'cyber-arena' || gameId === 'fighter-game') {
+      const qKey: QuickMatchGameKey =
+        gameId === 'billiards-game' ? 'billiards' : gameId === 'fighter-game' ? 'fighter' : 'cyber-arena';
+      setSelectedQuickMatchKey(qKey);
+      setShowQuickMatchModal(true);
       return;
     }
 
@@ -530,6 +528,7 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
   };
 
   const handleStartCafeGame = (config: CafeRoomConfig) => {
+    setQuickMatchConfig(null);
     setCafeRoomConfig(config);
     setShowCafeRoomModal(false);
     setActiveGame(config.gameKey);
@@ -538,6 +537,21 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
       localStorage.setItem('active_game_session', JSON.stringify({
         game: config.gameKey,
         cafeConfig: config,
+        timestamp: Date.now(),
+      }));
+    }
+  };
+
+  const handleStartQuickMatch = (config: QuickMatchConfig) => {
+    setCafeRoomConfig(null);
+    setQuickMatchConfig(config);
+    setShowQuickMatchModal(false);
+    setActiveGame(config.gameKey);
+    setShowGameModal(true);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('active_game_session', JSON.stringify({
+        game: config.gameKey,
+        quickMatchConfig: config,
         timestamp: Date.now(),
       }));
     }
@@ -863,6 +877,11 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
     const matched = GAMES_CONFIG.find(g => g.key === activeGame);
     const base = matched?.embedUrl || `/games/${activeGame}`;
     const sep = base.includes('?') ? '&' : '?';
+    if (quickMatchConfig && quickMatchConfig.gameKey === activeGame) {
+      const subParam = quickMatchConfig.subMode ? `&mode=${encodeURIComponent(quickMatchConfig.subMode)}` : '';
+      const oppParam = quickMatchConfig.opponentName ? `&opponentName=${encodeURIComponent(quickMatchConfig.opponentName)}` : '';
+      return `${base}${sep}userId=${p.id}&username=${encodeURIComponent(p.username)}&avatar=${encodeURIComponent(p.avatar_url || '')}&lang=${lang}&matchMode=${quickMatchConfig.mode}&roomId=${encodeURIComponent(quickMatchConfig.roomId)}&stake=${quickMatchConfig.stake}&isHost=${quickMatchConfig.isHost}&autoStart=true${subParam}${oppParam}`;
+    }
     const stakeParams = selectedStakeConfig
       ? `&stake=${selectedStakeConfig.table.entryFee}&prize=${selectedStakeConfig.table.prizeAmount}&table=${selectedStakeConfig.table.id}&mode=${selectedStakeConfig.mode}&opponentName=${encodeURIComponent(selectedStakeConfig.opponent.name)}&opponentAvatar=${encodeURIComponent(selectedStakeConfig.opponent.avatar)}&opponentFlag=${encodeURIComponent(selectedStakeConfig.opponent.flag)}`
       : '';
@@ -1602,6 +1621,18 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
           onStartLudo={handleStartLudo}
           addToast={addToast}
           lang={lang}
+        />
+      )}
+
+      {/* Quick Match Modal (Random / Invite) for 1v1 Games: Billiards, Cyber Arena, Fighter */}
+      {showQuickMatchModal && (
+        <QuickMatchModal
+          gameKey={selectedQuickMatchKey}
+          profile={profile}
+          lang={lang}
+          onClose={() => setShowQuickMatchModal(false)}
+          onStartMatch={handleStartQuickMatch}
+          addToast={addToast}
         />
       )}
     </div>

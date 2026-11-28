@@ -11,6 +11,7 @@ import {
   fetchRoomMetaFromServer,
   saveRoomMetaToServer,
 } from '@/app/games/ludo/ludoRealtime';
+import { subscribeCafeLobby, CafeLobbyRoom } from '@/lib/platformRealtime';
 
 export type CafeGameKey = 'ludo' | 'domino' | 'backgammon' | 'chess' | 'uno' | 'estimation';
 
@@ -670,9 +671,48 @@ export default function CafeRoomModal({
   const [liveLudoRooms, setLiveLudoRooms] = useState<ActiveTableItem[]>([]);
   const [myPermanentRoom, setMyPermanentRoom] = useState<ActiveTableItem | null>(null);
   const lobbyPubRef = useRef<((room: LiveLobbyRoom | null) => Promise<void>) | null>(null);
+  const cafeLobbyPubRef = useRef<((room: CafeLobbyRoom | null) => Promise<void>) | null>(null);
 
   useEffect(() => {
-    if (gameKey !== 'ludo') return;
+    if (gameKey !== 'ludo') {
+      setMyPermanentRoom(null);
+      const sub = subscribeCafeLobby(
+        gameKey,
+        {
+          id: profile.id,
+          username: profile.username,
+          avatar: profile.avatar_url || '',
+        },
+        (rooms) => {
+          setLiveLudoRooms(
+            rooms.map((r) => ({
+              id: r.id,
+              nameAr: r.name,
+              nameEn: r.name,
+              hostName: r.hostName,
+              hostAvatar: r.hostAvatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(r.hostName)}`,
+              flag: '🌐',
+              playerCount: r.maxPlayers || 4,
+              currentPlayers: r.currentPlayers || 1,
+              spectatorsCount: r.spectatorsCount || 0,
+              entryFee: r.stake || 50,
+              prizeAmount: (r.stake || 50) * ((r.maxPlayers || 4) === 2 ? 1.9 : 3.8),
+              status: r.status,
+              isOpen: r.isOpen !== false,
+              roomLevel: r.roomLevel || 1,
+              hostId: r.hostId,
+              backgroundId: r.backgroundId || 'royal_gold',
+              announcement: r.announcement,
+            }))
+          );
+        }
+      );
+      cafeLobbyPubRef.current = sub.publishRoom;
+      return () => {
+        sub.unsubscribe();
+        cafeLobbyPubRef.current = null;
+      };
+    }
     const ownerRoomId = getOwnerRoomId(profile.id);
     const savedOwner = loadOwnerRoomLocal(profile.id);
     if (savedOwner) {
@@ -866,6 +906,24 @@ export default function CafeRoomModal({
           announcement: finalAnnouncement,
         });
       }
+    } else if (cafeLobbyPubRef.current) {
+      void cafeLobbyPubRef.current({
+        id: config.roomId,
+        gameKey,
+        name: config.roomName,
+        hostId: profile.id,
+        hostName: profile.username,
+        hostAvatar: profile.avatar_url || '',
+        stake: entryFee,
+        maxPlayers: playerCount,
+        status: 'waiting',
+        currentPlayers: 1,
+        backgroundId: selectedWallpaperId,
+        announcement: config.announcement,
+        isOpen: true,
+        roomLevel: 1,
+        updatedAt: Date.now(),
+      });
     }
     startEntryFlow(config);
   };
@@ -1128,7 +1186,7 @@ export default function CafeRoomModal({
                   <span>👥</span>
                   <span>{lang === 'ar' ? 'الغرف المتاحة حالياً' : 'Available Rooms'}</span>
                   <span className="bg-emerald-500/20 text-emerald-300 text-[10px] px-1.5 py-0.5 rounded-full border border-emerald-500/30">
-                    {(gameKey === 'ludo' ? (myPermanentRoom ? 1 : 0) + liveLudoRooms.length + meta.activeTables.length : meta.activeTables.length)}
+                    {(myPermanentRoom ? 1 : 0) + liveLudoRooms.length + meta.activeTables.filter((t) => t.id !== myPermanentRoom?.id && !liveLudoRooms.some((lr) => lr.id === t.id)).length}
                   </span>
                 </button>
 
@@ -1352,16 +1410,13 @@ export default function CafeRoomModal({
             {tab === 'browse' && (
               <div className="space-y-3">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                  {(gameKey === 'ludo'
-                    ? [
-                        ...(myPermanentRoom ? [myPermanentRoom] : []),
-                        ...liveLudoRooms.filter((lr) => lr.id !== myPermanentRoom?.id),
-                        ...meta.activeTables.filter(
-                          (t) => t.id !== myPermanentRoom?.id && !liveLudoRooms.some((lr) => lr.id === t.id)
-                        ),
-                      ]
-                    : meta.activeTables
-                  ).map((room) => {
+                  {[
+                    ...(myPermanentRoom ? [myPermanentRoom] : []),
+                    ...liveLudoRooms.filter((lr) => lr.id !== myPermanentRoom?.id),
+                    ...meta.activeTables.filter(
+                      (t) => t.id !== myPermanentRoom?.id && !liveLudoRooms.some((lr) => lr.id === t.id)
+                    ),
+                  ].map((room) => {
                     const amIOwnerCard =
                       gameKey === 'ludo' && (room.hostId === profile.id || room.id === getOwnerRoomId(profile.id));
                     const isFull = room.currentPlayers >= room.playerCount;
