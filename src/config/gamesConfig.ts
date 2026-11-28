@@ -50,7 +50,7 @@ export const GAMES_CONFIG: GameConfig[] = [
     badgeAr: 'شراكة 151 🀄',
     badgeEn: 'Domino 151 🀄',
     image: '/domino_card_v2.png',
-    embedUrl: '/games/domino',
+    embedUrl: process.env.NEXT_PUBLIC_GAME_DOMINO_URL || 'https://domino-gamma-six.vercel.app',
   },
   {
     id: 'backgammon-game',
