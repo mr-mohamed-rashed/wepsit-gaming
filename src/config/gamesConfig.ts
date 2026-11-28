@@ -76,7 +76,7 @@ export const GAMES_CONFIG: GameConfig[] = [
     badgeAr: 'صراع العقول ♟️',
     badgeEn: '3D Grandmaster ♟️',
     image: '/chess_card.png',
-    embedUrl: '/games/chess',
+    embedUrl: process.env.NEXT_PUBLIC_GAME_CHESS_URL || 'https://chess-gamma-six.vercel.app',
   },
   {
     id: 'uno-game',
