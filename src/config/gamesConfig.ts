@@ -50,7 +50,7 @@ export const GAMES_CONFIG: GameConfig[] = [
     badgeAr: 'شراكة 151 🀄',
     badgeEn: 'Domino 151 🀄',
     image: '/domino_card_v2.png',
-    embedUrl: process.env.NEXT_PUBLIC_GAME_DOMINO_URL || 'https://domino-gamma-six.vercel.app',
+    embedUrl: process.env.NEXT_PUBLIC_GAME_DOMINO_URL || 'https://domino-smoky.vercel.app',
   },
   {
     id: 'backgammon-game',
@@ -76,7 +76,7 @@ export const GAMES_CONFIG: GameConfig[] = [
     badgeAr: 'صراع العقول ♟️',
     badgeEn: '3D Grandmaster ♟️',
     image: '/chess_card.png',
-    embedUrl: process.env.NEXT_PUBLIC_GAME_CHESS_URL || 'https://chess-gamma-six.vercel.app',
+    embedUrl: process.env.NEXT_PUBLIC_GAME_CHESS_URL || 'https://chess-gold-mgp.vercel.app',
   },
   {
     id: 'uno-game',
