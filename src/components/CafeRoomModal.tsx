@@ -10,7 +10,7 @@ import {
   loadOwnerRoomLocal,
   fetchRoomMetaFromServer,
   saveRoomMetaToServer,
-} from '@/app/games/ludo/ludoRealtime';
+} from '@/lib/ludoRealtime';
 import { subscribeCafeLobby, CafeLobbyRoom } from '@/lib/platformRealtime';
 
 export type CafeGameKey = 'ludo' | 'domino' | 'backgammon' | 'chess' | 'uno' | 'estimation';

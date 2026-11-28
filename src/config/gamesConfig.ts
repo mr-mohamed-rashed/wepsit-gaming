@@ -37,7 +37,7 @@ export const GAMES_CONFIG: GameConfig[] = [
     badgeAr: 'طاولات القهوة 🎲',
     badgeEn: 'Cafe Tables 🎲',
     image: '/mythical_ludo_card.png',
-    embedUrl: process.env.NEXT_PUBLIC_GAME_LUDO_URL || '/games/ludo',
+    embedUrl: process.env.NEXT_PUBLIC_GAME_LUDO_URL || 'https://game-ludo-mgp.vercel.app',
   },
   {
     id: 'domino-game',

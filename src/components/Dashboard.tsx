@@ -11,7 +11,7 @@ import StakeSelectorModal, { GameTableOption, GHOST_BOTS } from './StakeSelector
 import LudoRoomModal, { LudoRoomConfig } from './LudoRoomModal';
 import CafeRoomModal, { CafeGameKey, CafeRoomConfig } from './CafeRoomModal';
 import QuickMatchModal, { QuickMatchGameKey, QuickMatchConfig } from './QuickMatchModal';
-import { MythicSplashScreenIntro } from '@/app/games/ludo/ludoSplashIntro';
+import { MythicSplashScreenIntro } from './MythicSplashScreenIntro';
 import { GAMES_CONFIG } from '@/config/gamesConfig';
 
 interface DashboardProps {
@@ -859,7 +859,7 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
       const hostAvatar = encodeURIComponent(cafeRoomConfig?.hostAvatar || p.avatar_url || '');
       const skinParam = cafeRoomConfig?.backgroundId ? `&skin=${encodeURIComponent(cafeRoomConfig.backgroundId)}&theme=${encodeURIComponent(cafeRoomConfig.backgroundId)}` : '';
       const announceParam = cafeRoomConfig?.announcement ? `&announcement=${encodeURIComponent(cafeRoomConfig.announcement)}` : '';
-      const ludoBase = GAMES_CONFIG.find(g => g.key === 'ludo')?.embedUrl || '/games/ludo';
+      const ludoBase = GAMES_CONFIG.find(g => g.key === 'ludo')?.embedUrl || 'https://game-ludo-mgp.vercel.app';
       const ludoSep = ludoBase.includes('?') ? '&' : '?';
       return `${ludoBase}${ludoSep}userId=${p.id}&username=${encodeURIComponent(p.username)}&avatar=${encodeURIComponent(p.avatar_url || '')}&lang=${lang}&autoStart=true&role=${role}&players=${players}&pieces=${pieces}&winRule=${winRule}&stake=${stake}&roomId=${roomIdParam}&roomName=${roomName}&isHost=${isHost}&hostId=${hostId}&hostName=${hostName}&hostAvatar=${hostAvatar}&goldCoins=${p.gold_coins}${skinParam}${announceParam}`;
     }
