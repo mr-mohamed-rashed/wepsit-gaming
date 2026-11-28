@@ -63,7 +63,7 @@ export const GAMES_CONFIG: GameConfig[] = [
     badgeAr: 'مجلس الطاولة 🎲',
     badgeEn: 'Backgammon Majlis 🎲',
     image: '/backgammon_card.jpg',
-    embedUrl: '/games/backgammon',
+    embedUrl: process.env.NEXT_PUBLIC_GAME_BACKGAMMON_URL || 'https://backgammon-mgp.vercel.app',
   },
   {
     id: 'rpg-chess',
