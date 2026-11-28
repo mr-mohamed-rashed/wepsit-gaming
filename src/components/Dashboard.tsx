@@ -503,14 +503,27 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
 
     if (cafeMap[gameId]) {
       setSelectedCafeGameKey(cafeMap[gameId]);
-      // Play cinematic game intro ("الدخلة") first before opening rooms lobby
-      setShowCinematicIntro(true);
+      setShowCafeRoomModal(true);
       return;
     }
 
-    if (gameId === 'billiards-game' || gameId === 'cyber-arena' || gameId === 'fighter-game') {
-      const qKey: QuickMatchGameKey =
-        gameId === 'billiards-game' ? 'billiards' : gameId === 'fighter-game' ? 'fighter' : 'cyber-arena';
+    if (gameId === 'billiards-game') {
+      setQuickMatchConfig(null);
+      setSelectedStakeConfig(null);
+      setPendingGameMode('billiards');
+      setActiveGame('billiards');
+      setShowGameModal(true);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('active_game_session', JSON.stringify({
+          game: 'billiards',
+          timestamp: Date.now(),
+        }));
+      }
+      return;
+    }
+
+    if (gameId === 'cyber-arena' || gameId === 'fighter-game') {
+      const qKey: QuickMatchGameKey = gameId === 'fighter-game' ? 'fighter' : 'cyber-arena';
       setSelectedQuickMatchKey(qKey);
       setShowQuickMatchModal(true);
       return;
