@@ -102,7 +102,7 @@ export const GAMES_CONFIG: GameConfig[] = [
     badgeAr: 'ملوك التقدير 🎰',
     badgeEn: 'Royal Estimation 🎰',
     image: '/estimation_card.jpg',
-    embedUrl: '/games/estimation',
+    embedUrl: process.env.NEXT_PUBLIC_GAME_ESTIMATION_URL || 'https://estimation-mgp.vercel.app',
   },
   {
     id: 'fighter-game',
