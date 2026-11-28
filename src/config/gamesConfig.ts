@@ -89,7 +89,7 @@ export const GAMES_CONFIG: GameConfig[] = [
     badgeAr: 'كازينو الكروت 🔴',
     badgeEn: 'UNO Casino 🔴',
     image: '/uno_card.png',
-    embedUrl: '/games/uno',
+    embedUrl: process.env.NEXT_PUBLIC_GAME_UNO_URL || 'https://uno-mgp.vercel.app',
   },
   {
     id: 'estimation-game',
