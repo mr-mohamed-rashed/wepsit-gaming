@@ -63,7 +63,7 @@ export const GAMES_CONFIG: GameConfig[] = [
     badgeAr: 'مجلس الطاولة 🎲',
     badgeEn: 'Backgammon Majlis 🎲',
     image: '/backgammon_card.jpg',
-    embedUrl: process.env.NEXT_PUBLIC_GAME_BACKGAMMON_URL || 'https://backgammon-mgp.vercel.app',
+    embedUrl: process.env.NEXT_PUBLIC_GAME_BACKGAMMON_URL || 'https://backgammon-alpha.vercel.app',
   },
   {
     id: 'rpg-chess',
@@ -102,7 +102,7 @@ export const GAMES_CONFIG: GameConfig[] = [
     badgeAr: 'ملوك التقدير 🎰',
     badgeEn: 'Royal Estimation 🎰',
     image: '/estimation_card.jpg',
-    embedUrl: process.env.NEXT_PUBLIC_GAME_ESTIMATION_URL || 'https://estimation-mgp.vercel.app',
+    embedUrl: process.env.NEXT_PUBLIC_GAME_ESTIMATION_URL || 'https://estimation-sigma.vercel.app',
   },
   {
     id: 'fighter-game',
