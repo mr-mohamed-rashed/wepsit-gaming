@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { Profile } from '@/lib/supabase';
-import { joinQuickMatchQueue } from '@/lib/platformRealtime';
+import { joinQuickMatchQueue } from '@/lib/rooms';
 
 export type QuickMatchGameKey = 'billiards' | 'cyber-arena' | 'fighter';
 

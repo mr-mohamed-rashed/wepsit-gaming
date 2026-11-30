@@ -3,15 +3,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { Profile } from '@/lib/supabase';
 import {
-  subscribeLudoLobby,
-  LiveLobbyRoom,
-  PersistentOwnerRoom,
+  subscribeLobby,
+  LobbyRoom,
+  PersistentRoom,
   getOwnerRoomId,
-  loadOwnerRoomLocal,
-  fetchRoomMetaFromServer,
-  saveRoomMetaToServer,
-} from '@/lib/ludoRealtime';
-import { subscribeCafeLobby, CafeLobbyRoom } from '@/lib/platformRealtime';
+  loadRoomLocal,
+  fetchRoomFromServer,
+  saveRoomToServer,
+} from '@/lib/rooms';
 
 export type CafeGameKey = 'ludo' | 'domino' | 'backgammon' | 'chess' | 'uno' | 'estimation';
 
@@ -670,102 +669,68 @@ export default function CafeRoomModal({
   // Live Supabase Realtime Lobby Rooms + Owner Permanent Room
   const [liveLudoRooms, setLiveLudoRooms] = useState<ActiveTableItem[]>([]);
   const [myPermanentRoom, setMyPermanentRoom] = useState<ActiveTableItem | null>(null);
-  const lobbyPubRef = useRef<((room: LiveLobbyRoom | null) => Promise<void>) | null>(null);
-  const cafeLobbyPubRef = useRef<((room: CafeLobbyRoom | null) => Promise<void>) | null>(null);
+  const lobbyPubRef = useRef<((room: LobbyRoom | null) => Promise<void>) | null>(null);
 
   useEffect(() => {
-    if (gameKey !== 'ludo') {
-      setMyPermanentRoom(null);
-      const sub = subscribeCafeLobby(
-        gameKey,
-        {
-          id: profile.id,
-          username: profile.username,
-          avatar: profile.avatar_url || '',
-        },
-        (rooms) => {
-          setLiveLudoRooms(
-            rooms.map((r) => ({
-              id: r.id,
-              nameAr: r.name,
-              nameEn: r.name,
-              hostName: r.hostName,
-              hostAvatar: r.hostAvatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(r.hostName)}`,
-              flag: '🌐',
-              playerCount: r.maxPlayers || 4,
-              currentPlayers: r.currentPlayers || 1,
-              spectatorsCount: r.spectatorsCount || 0,
-              entryFee: r.stake || 50,
-              prizeAmount: (r.stake || 50) * ((r.maxPlayers || 4) === 2 ? 1.9 : 3.8),
-              status: r.status,
-              isOpen: r.isOpen !== false,
-              roomLevel: r.roomLevel || 1,
-              hostId: r.hostId,
-              backgroundId: r.backgroundId || 'royal_gold',
-              announcement: r.announcement,
-            }))
-          );
-        }
-      );
-      cafeLobbyPubRef.current = sub.publishRoom;
-      return () => {
-        sub.unsubscribe();
-        cafeLobbyPubRef.current = null;
-      };
-    }
-    const ownerRoomId = getOwnerRoomId(profile.id);
-    const savedOwner = loadOwnerRoomLocal(profile.id);
-    if (savedOwner) {
-      setMyPermanentRoom({
-        id: savedOwner.id,
-        nameAr: savedOwner.name,
-        nameEn: savedOwner.name,
-        hostName: savedOwner.hostName,
-        hostAvatar: savedOwner.hostAvatar || profile.avatar_url || '',
-        flag: '👑',
-        playerCount: savedOwner.maxPlayers || 4,
-        currentPlayers: 1,
-        spectatorsCount: 0,
-        entryFee: savedOwner.stake || 50,
-        prizeAmount: (savedOwner.stake || 50) * (savedOwner.maxPlayers === 2 ? 1.9 : 3.8),
-        status: 'waiting',
-        isOpen: savedOwner.isOpen,
-        roomLevel: savedOwner.roomLevel,
-        bannedIds: savedOwner.bannedIds,
-        hostId: profile.id,
-        backgroundId: savedOwner.backgroundId || 'royal_gold',
-        announcement: savedOwner.announcement || (lang === 'ar' ? 'أهلاً بكم في مجلسنا المتواضع.. نورتونا جميعاً! 👑🎙️' : 'Welcome to our room! 👑🎙️'),
-      });
-      setSelectedWallpaperId(savedOwner.backgroundId || 'royal_gold');
-    }
-    void fetchRoomMetaFromServer(ownerRoomId).then((remote) => {
-      if (remote && remote.id) {
+    if (gameKey === 'ludo') {
+      const ownerRoomId = getOwnerRoomId(profile.id, 'ludo');
+      const savedOwner = loadRoomLocal(profile.id, 'ludo');
+      if (savedOwner) {
         setMyPermanentRoom({
-          id: remote.id,
-          nameAr: remote.name || (lang === 'ar' ? `غرفة ${profile.username} 👑` : `${profile.username}'s Room 👑`),
-          nameEn: remote.name || `${profile.username}'s Room 👑`,
-          hostName: remote.hostName || profile.username,
-          hostAvatar: remote.hostAvatar || profile.avatar_url || '',
+          id: savedOwner.id,
+          nameAr: savedOwner.name,
+          nameEn: savedOwner.name,
+          hostName: savedOwner.hostName,
+          hostAvatar: savedOwner.hostAvatar || profile.avatar_url || '',
           flag: '👑',
-          playerCount: remote.maxPlayers || 4,
+          playerCount: savedOwner.maxPlayers || 4,
           currentPlayers: 1,
           spectatorsCount: 0,
-          entryFee: remote.stake || 50,
-          prizeAmount: (remote.stake || 50) * ((remote.maxPlayers || 4) === 2 ? 1.9 : 3.8),
+          entryFee: savedOwner.stake || 50,
+          prizeAmount: (savedOwner.stake || 50) * (savedOwner.maxPlayers === 2 ? 1.9 : 3.8),
           status: 'waiting',
-          isOpen: remote.isOpen !== false,
-          roomLevel: remote.roomLevel || 1,
-          bannedIds: remote.bannedIds || [],
+          isOpen: savedOwner.isOpen,
+          roomLevel: savedOwner.roomLevel,
+          bannedIds: savedOwner.bannedIds,
           hostId: profile.id,
-          backgroundId: remote.backgroundId || 'royal_gold',
-          announcement: remote.announcement || (lang === 'ar' ? 'أهلاً بكم في مجلسنا المتواضع.. نورتونا جميعاً! 👑🎙️' : 'Welcome to our room! 👑🎙️'),
+          backgroundId: savedOwner.backgroundId || 'royal_gold',
+          announcement: savedOwner.announcement || (lang === 'ar' ? 'أهلاً بكم في مجلسنا المتواضع.. نورتونا جميعاً! 👑🎙️' : 'Welcome to our room! 👑🎙️'),
         });
-        if (remote.backgroundId) {
-          setSelectedWallpaperId(remote.backgroundId);
-        }
+        setSelectedWallpaperId(savedOwner.backgroundId || 'royal_gold');
       }
-    });
-    const sub = subscribeLudoLobby(
+      void fetchRoomFromServer(ownerRoomId, 'ludo').then((remote) => {
+        if (remote && remote.id) {
+          setMyPermanentRoom({
+            id: remote.id,
+            nameAr: remote.name || (lang === 'ar' ? `غرفة ${profile.username} 👑` : `${profile.username}'s Room 👑`),
+            nameEn: remote.name || `${profile.username}'s Room 👑`,
+            hostName: remote.hostName || profile.username,
+            hostAvatar: remote.hostAvatar || profile.avatar_url || '',
+            flag: '👑',
+            playerCount: remote.maxPlayers || 4,
+            currentPlayers: 1,
+            spectatorsCount: 0,
+            entryFee: remote.stake || 50,
+            prizeAmount: (remote.stake || 50) * ((remote.maxPlayers || 4) === 2 ? 1.9 : 3.8),
+            status: 'waiting',
+            isOpen: remote.isOpen !== false,
+            roomLevel: remote.roomLevel || 1,
+            bannedIds: remote.bannedIds || [],
+            hostId: profile.id,
+            backgroundId: remote.backgroundId || 'royal_gold',
+            announcement: remote.announcement || (lang === 'ar' ? 'أهلاً بكم في مجلسنا المتواضع.. نورتونا جميعاً! 👑🎙️' : 'Welcome to our room! 👑🎙️'),
+          });
+          if (remote.backgroundId) {
+            setSelectedWallpaperId(remote.backgroundId);
+          }
+        }
+      });
+    } else {
+      setMyPermanentRoom(null);
+    }
+
+    const sub = subscribeLobby(
+      gameKey,
       {
         id: profile.id,
         username: profile.username,
@@ -782,11 +747,11 @@ export default function CafeRoomModal({
             flag: '🌐',
             playerCount: r.maxPlayers || 4,
             currentPlayers: r.currentPlayers || 1,
-            spectatorsCount: 0,
+            spectatorsCount: r.spectatorsCount || 0,
             entryFee: r.stake || 50,
-            prizeAmount: (r.stake || 50) * (r.maxPlayers === 2 ? 1.9 : 3.8),
+            prizeAmount: (r.stake || 50) * ((r.maxPlayers || 4) === 2 ? 1.9 : 3.8),
             status: r.status,
-            subType: r.piecesCount === 2 ? 'blitz' : 'classic',
+            subType: r.gameMeta?.piecesCount === 2 ? 'blitz' : undefined,
             isOpen: r.isOpen !== false,
             roomLevel: r.roomLevel || 1,
             bannedIds: r.bannedIds || [],
@@ -797,7 +762,7 @@ export default function CafeRoomModal({
         );
       }
     );
-    lobbyPubRef.current = sub.publishHostedRoom;
+    lobbyPubRef.current = sub.publishRoom;
     return () => {
       sub.unsubscribe();
       lobbyPubRef.current = null;
@@ -845,8 +810,8 @@ export default function CafeRoomModal({
   };
 
   const handleCreateRoom = () => {
-    const persistentId = gameKey === 'ludo' ? getOwnerRoomId(profile.id) : `room-${Date.now().toString().slice(-4)}`;
-    const existingOwner = gameKey === 'ludo' ? loadOwnerRoomLocal(profile.id) : null;
+    const persistentId = gameKey === 'ludo' ? getOwnerRoomId(profile.id, 'ludo') : `room-${Date.now().toString().slice(-4)}`;
+    const existingOwner = gameKey === 'ludo' ? loadRoomLocal(profile.id, 'ludo') : null;
     const finalName = roomNameInput || (lang === 'ar' ? `غرفة ${profile.username} 👑` : `${profile.username}'s Room 👑`);
     const finalBackground = selectedWallpaperId || 'royal_gold';
     const finalAnnouncement = roomAnnouncementInput || (lang === 'ar' ? 'أهلاً بكم في مجلسنا.. نورتونا جميعاً! 🎙️👑' : 'Welcome to our room! 🎙️👑');
@@ -867,8 +832,9 @@ export default function CafeRoomModal({
       announcement: finalAnnouncement,
     };
     if (gameKey === 'ludo') {
-      void saveRoomMetaToServer({
+      void saveRoomToServer({
         id: persistentId,
+        gameKey: 'ludo',
         name: finalName,
         hostId: profile.id,
         hostName: profile.username,
@@ -884,30 +850,9 @@ export default function CafeRoomModal({
         announcement: finalAnnouncement,
         updatedAt: Date.now(),
       });
-      if (lobbyPubRef.current) {
-        void lobbyPubRef.current({
-          id: config.roomId,
-          name: config.roomName,
-          hostId: profile.id,
-          hostName: profile.username,
-          hostAvatar: profile.avatar_url || '',
-          stake: entryFee,
-          maxPlayers: playerCount,
-          piecesCount: 4,
-          winRule: 'all',
-          status: 'waiting',
-          currentPlayers: 1,
-          isOpen: true,
-          roomLevel: existingOwner?.roomLevel || 1,
-          roomXp: existingOwner?.roomXp || 0,
-          roomMatches: existingOwner?.roomMatches || 0,
-          bannedIds: existingOwner?.bannedIds || [],
-          backgroundId: finalBackground,
-          announcement: finalAnnouncement,
-        });
-      }
-    } else if (cafeLobbyPubRef.current) {
-      void cafeLobbyPubRef.current({
+    }
+    if (lobbyPubRef.current) {
+      void lobbyPubRef.current({
         id: config.roomId,
         gameKey,
         name: config.roomName,
@@ -918,10 +863,14 @@ export default function CafeRoomModal({
         maxPlayers: playerCount,
         status: 'waiting',
         currentPlayers: 1,
-        backgroundId: selectedWallpaperId,
-        announcement: config.announcement,
         isOpen: true,
-        roomLevel: 1,
+        roomLevel: existingOwner?.roomLevel || 1,
+        roomXp: existingOwner?.roomXp || 0,
+        roomMatches: existingOwner?.roomMatches || 0,
+        bannedIds: existingOwner?.bannedIds || [],
+        backgroundId: finalBackground,
+        announcement: finalAnnouncement,
+        gameMeta: gameKey === 'ludo' ? { piecesCount: 4, winRule: 'all' } : undefined,
         updatedAt: Date.now(),
       });
     }
@@ -1009,12 +958,13 @@ export default function CafeRoomModal({
   };
 
   const handleSaveRoomSettings = () => {
-    const persistentId = gameKey === 'ludo' ? getOwnerRoomId(profile.id) : `room-${profile.id.slice(0, 8)}`;
-    const existingOwner = gameKey === 'ludo' ? loadOwnerRoomLocal(profile.id) : null;
+    const persistentId = gameKey === 'ludo' ? getOwnerRoomId(profile.id, 'ludo') : `room-${profile.id.slice(0, 8)}`;
+    const existingOwner = gameKey === 'ludo' ? loadRoomLocal(profile.id, 'ludo') : null;
     const finalName = editRoomName.trim() || (lang === 'ar' ? `غرفة ${profile.username} 👑` : `${profile.username}'s Room 👑`);
 
-    const updatedRoom: PersistentOwnerRoom = {
+    const updatedRoom: PersistentRoom = {
       id: persistentId,
+      gameKey,
       name: finalName,
       hostId: profile.id,
       hostName: profile.username,
@@ -1032,7 +982,7 @@ export default function CafeRoomModal({
     };
 
     if (gameKey === 'ludo') {
-      void saveRoomMetaToServer(updatedRoom);
+      void saveRoomToServer(updatedRoom);
     }
 
     setMyPermanentRoom({
@@ -1065,14 +1015,13 @@ export default function CafeRoomModal({
     if (lobbyPubRef.current) {
       void lobbyPubRef.current({
         id: updatedRoom.id,
+        gameKey: updatedRoom.gameKey,
         name: updatedRoom.name,
         hostId: updatedRoom.hostId,
         hostName: updatedRoom.hostName,
         hostAvatar: updatedRoom.hostAvatar,
         stake: updatedRoom.stake,
         maxPlayers: updatedRoom.maxPlayers,
-        piecesCount: 4,
-        winRule: 'all',
         status: 'waiting',
         currentPlayers: 1,
         isOpen: updatedRoom.isOpen,
@@ -1082,6 +1031,8 @@ export default function CafeRoomModal({
         bannedIds: updatedRoom.bannedIds,
         backgroundId: updatedRoom.backgroundId,
         announcement: updatedRoom.announcement,
+        gameMeta: gameKey === 'ludo' ? { piecesCount: 4, winRule: 'all' } : undefined,
+        updatedAt: Date.now(),
       });
     }
 

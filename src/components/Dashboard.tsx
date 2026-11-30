@@ -13,6 +13,8 @@ import CafeRoomModal, { CafeGameKey, CafeRoomConfig } from './CafeRoomModal';
 import QuickMatchModal, { QuickMatchGameKey, QuickMatchConfig } from './QuickMatchModal';
 import { MythicSplashScreenIntro } from './MythicSplashScreenIntro';
 import { GAMES_CONFIG } from '@/config/gamesConfig';
+import { VoiceGameRoom } from './rooms/VoiceGameRoom';
+import { getOwnerRoomId, loadRoomLocal } from '@/lib/rooms';
 
 interface DashboardProps {
   profile: Profile;
@@ -63,6 +65,30 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
   const [showQuickMatchModal, setShowQuickMatchModal] = useState(false);
   const [selectedQuickMatchKey, setSelectedQuickMatchKey] = useState<QuickMatchGameKey>('billiards');
   const [quickMatchConfig, setQuickMatchConfig] = useState<QuickMatchConfig | null>(null);
+  const [showVoiceRoom, setShowVoiceRoom] = useState(false);
+  const [invitedVoiceRoom, setInvitedVoiceRoom] = useState<{
+    roomId: string;
+    hostId: string;
+    hostName: string;
+    roomName: string;
+    backgroundId: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const roomParam = params.get('room');
+    if (roomParam) {
+      setInvitedVoiceRoom({
+        roomId: roomParam,
+        hostId: params.get('host') || profile.id,
+        hostName: params.get('hostName') || profile.username,
+        roomName: params.get('roomName') || (lang === 'ar' ? 'غرفة الدردشة الصوتية' : 'Voice Room'),
+        backgroundId: params.get('bg') || 'cosmic',
+      });
+      setShowVoiceRoom(true);
+    }
+  }, [profile.id, profile.username, lang]);
   const [activeDrawerTab, setActiveDrawerTab] = useState<'level' | 'quests' | 'chat' | null>(null);
   const [chatPopupView, setChatPopupView] = useState<'lobby' | 'friends'>('lobby');
   const [pendingGameTitle, setPendingGameTitle] = useState('');
@@ -1005,6 +1031,15 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
             <span>💬</span>
             <span>{lang === 'ar' ? 'الدردشة' : 'Chat'}</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setShowVoiceRoom(true)}
+            className="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-2 shrink-0 border bg-gradient-to-r from-purple-600/90 to-pink-600/90 hover:from-purple-500 hover:to-pink-500 text-white border-purple-400/60 shadow-[0_0_18px_rgba(168,85,247,0.4)]"
+          >
+            <span>🎙️</span>
+            <span>{lang === 'ar' ? 'الغرفة الصوتية' : 'Voice Room'}</span>
+          </button>
         </div>
       </div>
 
@@ -1654,6 +1689,62 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
           addToast={addToast}
         />
       )}
+
+      {/* Voice & Game Room (Social Audio Lounge + PlayStation Game Launcher) */}
+      {showVoiceRoom && (() => {
+        const ownerRoomId = getOwnerRoomId(profile.id, 'ludo');
+        const saved = loadRoomLocal(profile.id, 'ludo');
+        const activeRoomId = invitedVoiceRoom?.roomId || saved?.id || ownerRoomId;
+        const activeHostId = invitedVoiceRoom?.hostId || profile.id;
+        const activeHostName = invitedVoiceRoom?.hostName || profile.username;
+        const activeRoomName =
+          invitedVoiceRoom?.roomName ||
+          saved?.name ||
+          (lang === 'ar' ? `غرفة ${profile.username}` : `${profile.username}'s Room`);
+        const activeBg = invitedVoiceRoom?.backgroundId || saved?.backgroundId || 'cosmic';
+
+        return (
+          <VoiceGameRoom
+            roomId={activeRoomId}
+            initialRoomName={activeRoomName}
+            initialBackgroundId={activeBg}
+            initialAnnouncement={saved?.announcement || ''}
+            hostId={activeHostId}
+            hostName={activeHostName}
+            hostAvatar={activeHostId === profile.id ? (profile.avatar_url || '') : ''}
+            profile={profile}
+            onExit={() => {
+              setShowVoiceRoom(false);
+              setInvitedVoiceRoom(null);
+            }}
+            onCoinsChange={(newCoins) => onUpdate({ ...profile, gold_coins: newCoins }, dailyQuest)}
+            onLaunchGame={(game, roomCtx) => {
+              setShowVoiceRoom(false);
+              if (game.key === 'billiards' || game.key === 'cyber-arena' || game.key === 'fighter') {
+                setSelectedQuickMatchKey(game.key);
+                setShowQuickMatchModal(true);
+              } else {
+                handleStartCafeGame({
+                  roomId: roomCtx.roomId,
+                  gameKey: game.key as CafeGameKey,
+                  roomName: roomCtx.roomName,
+                  role: 'player',
+                  playerCount: 4,
+                  entryFee: 50,
+                  prizeAmount: 190,
+                  isHost: true,
+                  hostId: profile.id,
+                  hostName: profile.username,
+                  hostAvatar: profile.avatar_url || '',
+                  backgroundId: roomCtx.backgroundId,
+                });
+              }
+            }}
+            addToast={addToast}
+            lang={lang}
+          />
+        );
+      })()}
     </div>
   );
 }

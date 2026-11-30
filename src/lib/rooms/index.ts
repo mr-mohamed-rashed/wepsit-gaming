@@ -1,0 +1,20 @@
+/**
+ * 🏠 Room System — Public Barrel Export
+ *
+ * Single entry point for all room, lobby, voice, quick-match, and persistence utilities.
+ */
+
+export * from './types';
+export { getRoomClient, isRealtimeConfigured } from './roomClient';
+export { VoiceManager, type VoiceStatus } from './voiceManager';
+export { subscribeLobby, type LobbyHandle } from './lobby';
+export { joinRoom } from './roomConnection';
+export { joinQuickMatchQueue, type QuickMatchStatus } from './quickMatch';
+export {
+  getOwnerRoomId,
+  loadRoomLocal,
+  saveRoomLocal,
+  fetchRoomFromServer,
+  saveRoomToServer,
+} from './roomPersistence';
+export { calculateRoomLevel, syncEconomyToServer } from './roomEconomy';
