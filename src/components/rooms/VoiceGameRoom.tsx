@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Profile } from '@/lib/supabase';
 import {
   joinRoom,
+  isRealtimeConfigured,
   RoomHandle,
   RoomPeer,
   RoomEvent,
@@ -67,6 +68,12 @@ export function VoiceGameRoom({
   lang = 'ar',
 }: VoiceGameRoomProps) {
   const isHost = profile.id === hostId;
+  // Unique per tab/device so two devices logged into the same account can still talk!
+  const sessionPeerId = useMemo(
+    () => `${profile.id}__${Math.random().toString(36).slice(2, 7)}`,
+    [profile.id]
+  );
+  const realtimeReady = useMemo(() => isRealtimeConfigured(), []);
 
   // ─── Room Visual & Metadata State ───────────────────────────
   const [roomName, setRoomName] = useState(initialRoomName);
@@ -143,7 +150,7 @@ export function VoiceGameRoom({
       gameKey: 'ludo',
       roomId,
       self: {
-        id: profile.id,
+        id: sessionPeerId,
         username: profile.username,
         avatar: profile.avatar_url || '',
         isHost,
@@ -158,21 +165,47 @@ export function VoiceGameRoom({
         setPeakOnlineCount((prev) => Math.max(prev, syncedPeers.length));
 
         // Rebuild mic seats from peers' presence
-        const nextSeats: Record<number, MicSeatOccupant | null> = {};
-        for (const p of syncedPeers) {
-          if (typeof p.micSeat === 'number' && p.micSeat >= 0 && p.micSeat < TOTAL_MIC_SLOTS) {
-            nextSeats[p.micSeat] = {
-              id: p.id,
-              username: p.username,
-              avatar: p.avatar,
-              isMuted: p.isMuted !== false,
-            };
+        setMicSeats((prev) => {
+          const nextSeats: Record<number, MicSeatOccupant | null> = {};
+          for (const p of syncedPeers) {
+            if (typeof p.micSeat === 'number' && p.micSeat >= 0 && p.micSeat < TOTAL_MIC_SLOTS) {
+              nextSeats[p.micSeat] = {
+                id: p.id,
+                username: p.username,
+                avatar: p.avatar,
+                isMuted: p.isMuted !== false,
+              };
+            }
           }
-        }
-        setMicSeats(nextSeats);
+          // Keep my local optimistic seat if server hasn't echoed it yet
+          for (const [idxStr, occ] of Object.entries(prev)) {
+            const idx = Number(idxStr);
+            if (occ?.id === sessionPeerId && !nextSeats[idx]) {
+              nextSeats[idx] = occ;
+            }
+          }
+          return nextSeats;
+        });
       },
       onEvent: (ev: RoomEvent) => {
-        if (ev.type === 'chat_msg') {
+        if (ev.type === 'voice_seat') {
+          setMicSeats((prev) => {
+            const next = { ...prev };
+            for (const key of Object.keys(next)) {
+              const k = Number(key);
+              if (next[k]?.id === ev.senderId) next[k] = null;
+            }
+            if (ev.seatIndex >= 0 && ev.seatIndex < TOTAL_MIC_SLOTS) {
+              next[ev.seatIndex] = {
+                id: ev.senderId,
+                username: ev.username,
+                avatar: ev.avatar,
+                isMuted: ev.isMuted,
+              };
+            }
+            return next;
+          });
+        } else if (ev.type === 'chat_msg') {
           setMessages((prev) => [
             ...prev.slice(-80),
             {
@@ -243,7 +276,7 @@ export function VoiceGameRoom({
       handle.leave();
       roomRef.current = null;
     };
-  }, [roomId, profile.id, profile.username, profile.avatar_url, isHost, lang]);
+  }, [roomId, sessionPeerId, profile.username, profile.avatar_url, isHost, lang]);
 
   // ─── Actions ────────────────────────────────────────────────
   const handleSeatClick = async (slotIndex: number) => {
@@ -253,8 +286,17 @@ export function VoiceGameRoom({
     if (myMicSeat === slotIndex) {
       setMyMicSeat(null);
       setIsMicMuted(true);
+      setMicSeats((prev) => ({ ...prev, [slotIndex]: null }));
       await roomRef.current?.voice.setMicEnabled(false);
       await roomRef.current?.updatePresence({ micSeat: null, isMuted: true });
+      await roomRef.current?.sendEvent({
+        type: 'voice_seat',
+        senderId: sessionPeerId,
+        username: profile.username,
+        avatar: profile.avatar_url || '',
+        seatIndex: -1,
+        isMuted: true,
+      });
       return;
     }
 
@@ -270,7 +312,7 @@ export function VoiceGameRoom({
       if (micMode === 'approval' && !isHost) {
         await roomRef.current?.sendEvent({
           type: 'mic_request',
-          senderId: profile.id,
+          senderId: sessionPeerId,
           username: profile.username,
           avatar: profile.avatar_url || '',
           slotIndex,
@@ -279,16 +321,47 @@ export function VoiceGameRoom({
         return;
       }
 
+      // Optimistic UI update immediately so user sees movement right away!
+      const prevSeat = myMicSeat;
       setMyMicSeat(slotIndex);
+      setMicSeats((prev) => {
+        const next = { ...prev };
+        if (prevSeat !== null) next[prevSeat] = null;
+        next[slotIndex] = {
+          id: sessionPeerId,
+          username: profile.username,
+          avatar: profile.avatar_url || '',
+          isMuted: false,
+        };
+        return next;
+      });
+
       const enabled = await roomRef.current?.voice.setMicEnabled(true);
       const muted = !enabled;
       setIsMicMuted(muted);
+      setMicSeats((prev) => ({
+        ...prev,
+        [slotIndex]: {
+          id: sessionPeerId,
+          username: profile.username,
+          avatar: profile.avatar_url || '',
+          isMuted: muted,
+        },
+      }));
       await roomRef.current?.updatePresence({ micSeat: slotIndex, isMuted: muted });
+      await roomRef.current?.sendEvent({
+        type: 'voice_seat',
+        senderId: sessionPeerId,
+        username: profile.username,
+        avatar: profile.avatar_url || '',
+        seatIndex: slotIndex,
+        isMuted: muted,
+      });
       return;
     }
 
-    // Occupied by someone else -> Host can mute/kick, or show info
-    if (isHost && occupant.id !== profile.id) {
+    // Occupied by someone else -> Host can show info
+    if (isHost && occupant.id !== sessionPeerId) {
       addToast(
         lang === 'ar' ? `المقعد مشغول بواسطة ${occupant.username}` : `Seat occupied by ${occupant.username}`,
         'warning'
@@ -319,7 +392,21 @@ export function VoiceGameRoom({
     const enabled = await roomRef.current?.voice.setMicEnabled(!nextMuted);
     const finalMuted = nextMuted || !enabled;
     setIsMicMuted(finalMuted);
+    setMicSeats((prev) => ({
+      ...prev,
+      [myMicSeat]: prev[myMicSeat]
+        ? { ...prev[myMicSeat]!, isMuted: finalMuted }
+        : prev[myMicSeat],
+    }));
     await roomRef.current?.updatePresence({ isMuted: finalMuted });
+    await roomRef.current?.sendEvent({
+      type: 'voice_seat',
+      senderId: sessionPeerId,
+      username: profile.username,
+      avatar: profile.avatar_url || '',
+      seatIndex: myMicSeat,
+      isMuted: finalMuted,
+    });
   };
 
   const handleSendChat = async (e?: React.FormEvent) => {
@@ -491,7 +578,7 @@ export function VoiceGameRoom({
   // ─── Render Mic Slot Helper ─────────────────────────────────
   const renderMicSlot = (slotIndex: number, size: 'lg' | 'md' | 'sm') => {
     const occupant = micSeats[slotIndex];
-    const isMe = occupant?.id === profile.id;
+    const isMe = occupant?.id === sessionPeerId;
     const dim =
       size === 'lg' ? 'h-16 w-16' : size === 'md' ? 'h-14 w-14' : 'h-9 w-9';
 
@@ -586,10 +673,24 @@ export function VoiceGameRoom({
                 <div className="text-[10px] text-slate-300 font-mono flex items-center gap-1">
                   <span
                     className={`inline-block h-1.5 w-1.5 rounded-full ${
-                      isConnected ? 'bg-emerald-400' : 'bg-amber-400'
+                      !realtimeReady
+                        ? 'bg-red-500'
+                        : isConnected
+                          ? 'bg-emerald-400'
+                          : 'bg-amber-400 animate-pulse'
                     }`}
                   />
-                  <span>ID {roomId.slice(-6)}</span>
+                  <span>
+                    {!realtimeReady
+                      ? lang === 'ar'
+                        ? 'أوفلاين'
+                        : 'Offline'
+                      : isConnected
+                        ? `ID ${roomId.slice(-6)}`
+                        : lang === 'ar'
+                          ? 'جاري الاتصال...'
+                          : 'Connecting...'}
+                  </span>
                 </div>
               </div>
             </button>
