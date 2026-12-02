@@ -10,12 +10,6 @@ interface CinematicIntroProps {
 
 const TOTAL_DURATION_MS = 4500;
 
-/**
- * Synthesizes cinematic Web Audio effects:
- * 1. Deep sub-bass whoosh & portal hum (0.0s)
- * 2. Soft electric lightning crackles (0.9s, 2.6s)
- * 3. Epic orchestral/synth chime hit on title lock (1.9s)
- */
 function useSplashAudio(muted: boolean) {
   const ctxRef = useRef<AudioContext | null>(null);
   const masterRef = useRef<GainNode | null>(null);
@@ -24,7 +18,9 @@ function useSplashAudio(muted: boolean) {
   const ensureContext = useCallback(() => {
     if (typeof window === 'undefined') return null;
     if (!ctxRef.current) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;
       const ctx = new AudioCtx();
       const master = ctx.createGain();
@@ -52,7 +48,6 @@ function useSplashAudio(muted: boolean) {
     playedStagesRef.current.whoosh = true;
 
     const now = ctx.currentTime;
-    // Sub-bass whoosh
     const subOsc = ctx.createOscillator();
     const subGain = ctx.createGain();
     subOsc.type = 'sine';
@@ -66,11 +61,10 @@ function useSplashAudio(muted: boolean) {
     subOsc.start(now);
     subOsc.stop(now + 1.95);
 
-    // Magical portal shimmer hum
     const humOsc = ctx.createOscillator();
     const humGain = ctx.createGain();
     humOsc.type = 'triangle';
-    humOsc.frequency.setValueAtTime(146.83, now); // D3
+    humOsc.frequency.setValueAtTime(146.83, now);
     humOsc.frequency.exponentialRampToValueAtTime(220, now + 1.5);
     humGain.gain.setValueAtTime(0.001, now);
     humGain.gain.linearRampToValueAtTime(0.18, now + 0.6);
@@ -88,23 +82,23 @@ function useSplashAudio(muted: boolean) {
       playedStagesRef.current[slot] = true;
 
       const now = ctx.currentTime;
-      const bufferSize = Math.floor(ctx.sampleRate * 0.16);
+      const bufferSize = Math.floor(ctx.sampleRate * 0.18);
       const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
       const data = buffer.getChannelData(0);
       for (let i = 0; i < bufferSize; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.28));
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
       }
       const noise = ctx.createBufferSource();
       noise.buffer = buffer;
 
       const bandpass = ctx.createBiquadFilter();
       bandpass.type = 'bandpass';
-      bandpass.frequency.setValueAtTime(3400, now);
+      bandpass.frequency.setValueAtTime(3600, now);
       bandpass.Q.setValueAtTime(2.5, now);
 
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.28, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      gain.gain.setValueAtTime(0.32, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
 
       noise.connect(bandpass).connect(gain).connect(masterRef.current);
       noise.start(now);
@@ -119,7 +113,6 @@ function useSplashAudio(muted: boolean) {
     playedStagesRef.current.chime = true;
 
     const now = ctx.currentTime;
-    // Epic D-minor/major fifth chord chime (D4, A4, D5, F#5)
     const freqs = [293.66, 440.0, 587.33, 739.99];
     freqs.forEach((f, idx) => {
       if (!masterRef.current) return;
@@ -161,6 +154,7 @@ export function MythicSplashScreenIntro({
   const [muted, setMuted] = useState(initialMuted);
   const [fadingOut, setFadingOut] = useState(false);
   const [stage, setStage] = useState<'spark' | 'portal' | 'elements' | 'title' | 'idle'>('spark');
+  const [imgFailed, setImgFailed] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const completedRef = useRef(false);
 
@@ -176,7 +170,6 @@ export function MythicSplashScreenIntro({
     }, 520);
   }, [audio, onComplete]);
 
-  // Unlock Web Audio on any user gesture & start immediately if already unlocked
   useEffect(() => {
     const unlock = () => {
       audio.ensureContext();
@@ -191,20 +184,19 @@ export function MythicSplashScreenIntro({
     };
   }, [audio]);
 
-  // Timeline choreography (0.0s -> 4.5s)
   useEffect(() => {
     const tPortal = setTimeout(() => {
       setStage('portal');
       audio.playWhooshAndHum();
-    }, 120);
-    const tCrackle1 = setTimeout(() => audio.playCrackle('crackle1'), 850);
-    const tElements = setTimeout(() => setStage('elements'), 1000);
+    }, 100);
+    const tCrackle1 = setTimeout(() => audio.playCrackle('crackle1'), 800);
+    const tElements = setTimeout(() => setStage('elements'), 950);
     const tTitle = setTimeout(() => {
       setStage('title');
       audio.playEpicChime();
-    }, 1850);
-    const tCrackle2 = setTimeout(() => audio.playCrackle('crackle2'), 2650);
-    const tIdle = setTimeout(() => setStage('idle'), 3400);
+    }, 1750);
+    const tCrackle2 = setTimeout(() => audio.playCrackle('crackle2'), 2350);
+    const tIdle = setTimeout(() => setStage('idle'), 3200);
     const tEnd = setTimeout(() => triggerExit(), TOTAL_DURATION_MS);
 
     return () => {
@@ -218,7 +210,7 @@ export function MythicSplashScreenIntro({
     };
   }, [audio, triggerExit]);
 
-  // 60fps Cosmic Stardust + Lightning Arcs Canvas
+  // 60fps Cosmic Stardust + Intense Electric Lightning Arcs around the Title & Portal
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -233,25 +225,53 @@ export function MythicSplashScreenIntro({
     resize();
     window.addEventListener('resize', resize);
 
-    const particles = Array.from({ length: 75 }, () => ({
+    const particles = Array.from({ length: 85 }, () => ({
       x: Math.random() * window.innerWidth,
       y: Math.random() * window.innerHeight,
-      r: Math.random() * 1.8 + 0.4,
-      vx: (Math.random() - 0.5) * 0.25,
-      vy: -Math.random() * 0.35 - 0.08,
-      alpha: Math.random() * 0.65 + 0.2,
+      r: Math.random() * 1.9 + 0.4,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: -Math.random() * 0.4 - 0.1,
+      alpha: Math.random() * 0.7 + 0.2,
       hue: Math.random() > 0.5 ? '168, 85, 247' : '56, 189, 248',
     }));
 
-    let nextLightning = performance.now() + 700;
-    let activeArc: { x1: number; y1: number; x2: number; y2: number; life: number } | null = null;
+    interface Bolt {
+      x1: number;
+      y1: number;
+      x2: number;
+      y2: number;
+      life: number;
+      color: string;
+    }
+
+    let nextBolt = performance.now() + 250;
+    const bolts: Bolt[] = [];
+
+    const spawnBolt = (w: number, h: number) => {
+      const cx = w / 2;
+      const cy = h / 2;
+      const spreadX = Math.min(w * 0.38, 280);
+      const spreadY = Math.min(h * 0.24, 150);
+      const fromCenter = Math.random() > 0.45;
+      const x1 = fromCenter ? cx + (Math.random() - 0.5) * 90 : cx + (Math.random() - 0.5) * spreadX * 1.8;
+      const y1 = fromCenter ? cy - 70 + (Math.random() - 0.5) * 50 : cy + (Math.random() - 0.5) * spreadY * 1.4;
+      const x2 = cx + (Math.random() - 0.5) * spreadX * 2;
+      const y2 = cy + (Math.random() - 0.5) * spreadY * 1.6;
+      bolts.push({
+        x1,
+        y1,
+        x2,
+        y2,
+        life: 1,
+        color: Math.random() > 0.4 ? '125, 211, 252' : '192, 132, 252',
+      });
+    };
 
     const render = (now: number) => {
       const w = canvas.width;
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
-      // Stardust
       for (const p of particles) {
         p.x += p.vx;
         p.y += p.vy;
@@ -265,44 +285,37 @@ export function MythicSplashScreenIntro({
         ctx.fill();
       }
 
-      // Occasional soft blue/purple lightning arc
-      if (now > nextLightning) {
-        const cx = w / 2;
-        const cy = h / 2 - 20;
-        const angle = Math.random() * Math.PI * 2;
-        const dist = 120 + Math.random() * 180;
-        activeArc = {
-          x1: cx + Math.cos(angle) * 55,
-          y1: cy + Math.sin(angle) * 55,
-          x2: cx + Math.cos(angle) * dist,
-          y2: cy + Math.sin(angle) * dist,
-          life: 1,
-        };
-        nextLightning = now + 900 + Math.random() * 1200;
+      if (now > nextBolt) {
+        spawnBolt(w, h);
+        if (Math.random() > 0.4) spawnBolt(w, h);
+        nextBolt = now + 260 + Math.random() * 520;
       }
 
-      if (activeArc && activeArc.life > 0) {
+      for (let b = bolts.length - 1; b >= 0; b--) {
+        const bolt = bolts[b];
+        if (bolt.life <= 0) {
+          bolts.splice(b, 1);
+          continue;
+        }
         ctx.save();
-        ctx.strokeStyle = `rgba(125, 211, 252, ${activeArc.life * 0.75})`;
-        ctx.shadowColor = 'rgba(168, 85, 247, 0.9)';
-        ctx.shadowBlur = 14;
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = `rgba(${bolt.color}, ${bolt.life * 0.9})`;
+        ctx.shadowColor = `rgba(${bolt.color}, 1)`;
+        ctx.shadowBlur = 18;
+        ctx.lineWidth = 2.0;
         ctx.beginPath();
-        ctx.moveTo(activeArc.x1, activeArc.y1);
-        const steps = 5;
-        for (let i = 1; i < steps; i++) {
-          const t = i / steps;
-          const jx = (Math.random() - 0.5) * 26;
-          const jy = (Math.random() - 0.5) * 26;
+        ctx.moveTo(bolt.x1, bolt.y1);
+        const segs = 6;
+        for (let i = 1; i < segs; i++) {
+          const t = i / segs;
           ctx.lineTo(
-            activeArc.x1 + (activeArc.x2 - activeArc.x1) * t + jx,
-            activeArc.y1 + (activeArc.y2 - activeArc.y1) * t + jy
+            bolt.x1 + (bolt.x2 - bolt.x1) * t + (Math.random() - 0.5) * 32,
+            bolt.y1 + (bolt.y2 - bolt.y1) * t + (Math.random() - 0.5) * 32
           );
         }
-        ctx.lineTo(activeArc.x2, activeArc.y2);
+        ctx.lineTo(bolt.x2, bolt.y2);
         ctx.stroke();
         ctx.restore();
-        activeArc.life -= 0.08;
+        bolt.life -= 0.09;
       }
 
       rafId = requestAnimationFrame(render);
@@ -326,8 +339,26 @@ export function MythicSplashScreenIntro({
       }`}
     >
       {/* Cosmic Nebula Glows */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(59,130,246,0.22),rgba(139,92,246,0.12)_35%,transparent_70%)]" />
-      <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(59,130,246,0.28),rgba(139,92,246,0.14)_38%,transparent_72%)]" />
+
+      {/* Seamless Blended Artwork Backdrop */}
+      {!imgFailed && (
+        <img
+          src="/brand/mythic_portal_splash.jpg"
+          alt="MYTHIC GAMES PORTAL"
+          onError={() => setImgFailed(true)}
+          className={`pointer-events-none absolute w-[94vw] max-w-[540px] h-auto object-contain opacity-35 mix-blend-screen transition-all duration-[1500ms] ease-out ${
+            showPortal ? 'scale-100 opacity-35' : 'scale-50 opacity-0'
+          }`}
+          style={{
+            maskImage: 'radial-gradient(circle at center, black 45%, transparent 82%)',
+            WebkitMaskImage: 'radial-gradient(circle at center, black 45%, transparent 82%)',
+          }}
+        />
+      )}
+
+      {/* 60fps Stardust & Electric Lightning Canvas */}
+      <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full z-10" />
 
       {/* Top Corner Mute / Unmute Toggle */}
       <button
@@ -340,83 +371,103 @@ export function MythicSplashScreenIntro({
         aria-label={muted ? 'Unmute' : 'Mute'}
       >
         <span>{muted ? '🔇' : '🔊'}</span>
-        <span className="hidden sm:inline">{muted ? (lang === 'ar' ? 'صامت' : 'Muted') : (lang === 'ar' ? 'الصوت' : 'Sound')}</span>
+        <span className="hidden sm:inline">
+          {muted ? (lang === 'ar' ? 'صامت' : 'Muted') : lang === 'ar' ? 'الصوت' : 'Sound'}
+        </span>
       </button>
 
-      {/* Center Stage: Swirling Portal + Floating Elements + Mythic Splash Logo */}
-      <div className="relative z-20 flex flex-col items-center justify-center px-4 w-full max-w-2xl">
-        {/* 1. Swirling Energy Portal Behind Logo */}
+      {/* Center Stage: Swirling Vortex + Floating Elements + Electric Title */}
+      <div className="relative z-20 flex flex-col items-center justify-center px-4 w-full max-w-2xl text-center">
+        {/* 1. Swirling Energy Portal + Floating Game Pieces */}
         <div
-          className={`relative flex items-center justify-center transition-all duration-[1400ms] ease-out ${
+          className={`relative w-32 h-32 sm:w-40 sm:h-40 flex items-center justify-center mb-3 transition-all duration-[1300ms] ease-out ${
             showPortal ? 'scale-100 opacity-100' : 'scale-0 opacity-0'
           }`}
         >
-          {/* Outer rotating energy ring */}
-          <div className="absolute -inset-6 sm:-inset-10 rounded-full bg-[conic-gradient(from_0deg,rgba(56,189,248,0.0),rgba(56,189,248,0.65),rgba(168,85,247,0.75),rgba(245,158,11,0.35),rgba(56,189,248,0.0))] blur-xl animate-[spin_7s_linear_infinite]" />
+          {/* Outer Golden Ornamental Ring */}
+          <div className="absolute inset-0 rounded-full border-2 border-amber-400/70 shadow-[0_0_35px_rgba(245,158,11,0.45)]" />
+          {/* Swirling Cyan-Purple Vortex */}
+          <div className="absolute inset-2 rounded-full bg-[conic-gradient(from_0deg,#38bdf8,#818cf8,#c084fc,#38bdf8)] blur-[2px] opacity-90 animate-[spin_4s_linear_infinite]" />
+          <div className="absolute inset-4 rounded-full bg-[radial-gradient(circle_at_center,#e0f2fe_0%,#38bdf8_30%,#6d28d9_68%,#070913_100%)] animate-pulse shadow-[0_0_45px_rgba(56,189,248,0.85)]" />
 
-          {/* Floating Zero-Gravity Game Elements around the Vortex */}
-          <div
-            className={`pointer-events-none absolute -top-6 -left-4 sm:-left-10 text-2xl sm:text-3xl transition-all duration-[1400ms] ease-out ${
-              showElements ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-10 scale-50'
+          {/* Floating Zero-Gravity Game Elements */}
+          <span
+            className={`absolute -top-3 -left-4 text-2xl sm:text-3xl drop-shadow-[0_0_12px_rgba(56,189,248,0.9)] transition-all duration-1000 ${
+              showElements ? 'opacity-100 scale-100' : 'opacity-0 scale-0'
             }`}
-            style={{ animation: showElements ? 'splashFloatA 3.6s ease-in-out infinite' : undefined }}
+            style={{ animation: showElements ? 'splashFloatA 3.4s ease-in-out infinite' : undefined }}
           >
             🎲
-          </div>
-          <div
-            className={`pointer-events-none absolute -top-5 -right-4 sm:-right-10 text-2xl sm:text-3xl transition-all duration-[1400ms] ease-out delay-150 ${
-              showElements ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-10 scale-50'
+          </span>
+          <span
+            className={`absolute -top-3 -right-4 text-2xl sm:text-3xl drop-shadow-[0_0_12px_rgba(192,132,252,0.9)] transition-all duration-1000 delay-150 ${
+              showElements ? 'opacity-100 scale-100' : 'opacity-0 scale-0'
             }`}
-            style={{ animation: showElements ? 'splashFloatB 4.1s ease-in-out infinite' : undefined }}
+            style={{ animation: showElements ? 'splashFloatB 3.9s ease-in-out infinite' : undefined }}
           >
             ♠️
-          </div>
-          <div
-            className={`pointer-events-none absolute -bottom-4 -left-2 sm:-left-8 text-2xl sm:text-3xl transition-all duration-[1400ms] ease-out delay-200 ${
-              showElements ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 -translate-y-8 scale-50'
+          </span>
+          <span
+            className={`absolute -bottom-2 -left-4 text-2xl sm:text-3xl drop-shadow-[0_0_12px_rgba(168,85,247,0.9)] transition-all duration-1000 delay-200 ${
+              showElements ? 'opacity-100 scale-100' : 'opacity-0 scale-0'
             }`}
-            style={{ animation: showElements ? 'splashFloatB 3.8s ease-in-out infinite' : undefined }}
+            style={{ animation: showElements ? 'splashFloatB 3.6s ease-in-out infinite' : undefined }}
           >
             🎯
-          </div>
-          <div
-            className={`pointer-events-none absolute -bottom-4 -right-2 sm:-right-8 text-2xl sm:text-3xl transition-all duration-[1400ms] ease-out delay-300 ${
-              showElements ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 -translate-y-8 scale-50'
+          </span>
+          <span
+            className={`absolute -bottom-2 -right-4 text-2xl sm:text-3xl drop-shadow-[0_0_12px_rgba(56,189,248,0.9)] transition-all duration-1000 delay-300 ${
+              showElements ? 'opacity-100 scale-100' : 'opacity-0 scale-0'
             }`}
-            style={{ animation: showElements ? 'splashFloatA 4.3s ease-in-out infinite' : undefined }}
+            style={{ animation: showElements ? 'splashFloatA 4.1s ease-in-out infinite' : undefined }}
           >
             ♟️
-          </div>
+          </span>
+        </div>
 
-          {/* Main Splash Artwork with Golden Frame & Shimmer Sweep */}
+        {/* 2. Electric Typography & Golden Ornamental Frame */}
+        <div
+          className={`relative px-6 py-4 rounded-3xl border border-amber-400/45 bg-[#070913]/55 backdrop-blur-sm shadow-[0_0_50px_rgba(56,189,248,0.28)] overflow-hidden transition-all duration-[1100ms] ease-out ${
+            showTitle ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-125 translate-y-4'
+          }`}
+        >
+          {/* Electric Shimmer Sweep across Title */}
           <div
-            className={`relative rounded-3xl p-[2px] bg-gradient-to-br from-amber-300/80 via-cyan-400/50 to-amber-500/80 shadow-[0_0_60px_rgba(56,189,248,0.35)] overflow-hidden transition-all duration-[1300ms] ease-out ${
-              showTitle ? 'scale-100 opacity-100' : 'scale-110 opacity-0'
-            }`}
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-cyan-300/25 to-transparent -translate-x-full"
+            style={{ animation: showTitle ? 'splashShimmer 2.4s ease-in-out infinite' : undefined }}
+          />
+
+          <h1
+            className="text-4xl sm:text-6xl font-black tracking-wider bg-gradient-to-b from-cyan-200 via-sky-400 to-amber-300 bg-clip-text text-transparent"
+            style={{
+              filter: 'drop-shadow(0 0 18px rgba(56, 189, 248, 0.85)) drop-shadow(0 0 6px rgba(245, 158, 11, 0.7))',
+              animation: showTitle ? 'electricFlicker 2.2s infinite' : undefined,
+            }}
           >
-            <div className="relative rounded-[22px] overflow-hidden bg-[#070913]">
-              <img
-                src="/brand/mythic_portal_splash.jpg"
-                alt="MYTHIC GAMES PORTAL"
-                className="w-[82vw] max-w-[460px] h-auto object-contain block"
-              />
-              {/* Subtle Gold Shimmer Sweep */}
-              <div
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-amber-200/25 to-transparent -translate-x-full"
-                style={{ animation: showTitle ? 'splashShimmer 2.8s ease-in-out infinite' : undefined }}
-              />
-            </div>
+            MYTHIC
+          </h1>
+          <div
+            className="text-2xl sm:text-4xl font-black tracking-[0.18em] text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-indigo-400 to-purple-400 -mt-1"
+            style={{
+              WebkitTextStroke: '1px rgba(125, 211, 252, 0.85)',
+              filter: 'drop-shadow(0 0 14px rgba(168, 85, 247, 0.9))',
+            }}
+          >
+            GAMES
+          </div>
+          <div className="text-sm sm:text-lg font-extrabold tracking-[0.42em] text-white mt-1 drop-shadow-[0_0_10px_rgba(255,255,255,0.65)]">
+            PORTAL
           </div>
         </div>
 
         {/* Subtitle & Progress Bar */}
         <div
-          className={`mt-6 flex flex-col items-center gap-3 transition-all duration-700 ${
+          className={`mt-5 flex flex-col items-center gap-2.5 transition-all duration-700 ${
             showTitle ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
           }`}
         >
-          <p className="text-xs sm:text-sm font-bold tracking-widest text-amber-200/90 uppercase">
-            {lang === 'ar' ? 'بوابة ألعاب الممالك الأسطورية' : 'ENTER THE MYTHIC ARENA'}
+          <p className="text-xs sm:text-sm font-bold tracking-widest text-amber-200/90">
+            {lang === 'ar' ? '⚡ بوابة ألعاب الممالك الأسطورية ⚡' : '⚡ ENTER THE MYTHIC ARENA ⚡'}
           </p>
           <div className="w-48 h-1 rounded-full bg-white/10 overflow-hidden">
             <div
@@ -452,6 +503,10 @@ export function MythicSplashScreenIntro({
         @keyframes splashProgress {
           from { width: 0%; }
           to { width: 100%; }
+        }
+        @keyframes electricFlicker {
+          0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 1; }
+          20%, 24%, 55% { opacity: 0.78; }
         }
       `}</style>
     </div>
