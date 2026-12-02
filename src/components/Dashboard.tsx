@@ -13,8 +13,6 @@ import CafeRoomModal, { CafeGameKey, CafeRoomConfig } from './CafeRoomModal';
 import QuickMatchModal, { QuickMatchGameKey, QuickMatchConfig } from './QuickMatchModal';
 import { MythicSplashScreenIntro } from './MythicSplashScreenIntro';
 import { GAMES_CONFIG } from '@/config/gamesConfig';
-import { VoiceGameRoom } from './rooms/VoiceGameRoom';
-import { getOwnerRoomId, loadRoomLocal, subscribeLobby, LobbyRoom } from '@/lib/rooms';
 import { getPlayerAvatar } from '@/lib/avatars';
 
 interface DashboardProps {
@@ -66,44 +64,6 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
   const [showQuickMatchModal, setShowQuickMatchModal] = useState(false);
   const [selectedQuickMatchKey, setSelectedQuickMatchKey] = useState<QuickMatchGameKey>('billiards');
   const [quickMatchConfig, setQuickMatchConfig] = useState<QuickMatchConfig | null>(null);
-  const [showVoiceRoom, setShowVoiceRoom] = useState(false);
-  const [liveVoiceRooms, setLiveVoiceRooms] = useState<LobbyRoom[]>([]);
-  const [invitedVoiceRoom, setInvitedVoiceRoom] = useState<{
-    roomId: string;
-    hostId: string;
-    hostName: string;
-    roomName: string;
-    backgroundId: string;
-  } | null>(null);
-
-  useEffect(() => {
-    const sub = subscribeLobby(
-      'voice_chat',
-      {
-        id: profile.id,
-        username: profile.username,
-        avatar: getPlayerAvatar(profile.username, profile.avatar_url),
-      },
-      (rooms) => setLiveVoiceRooms(rooms)
-    );
-    return () => sub.unsubscribe();
-  }, [profile.id, profile.username, profile.avatar_url]);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    const roomParam = params.get('room');
-    if (roomParam) {
-      setInvitedVoiceRoom({
-        roomId: roomParam,
-        hostId: params.get('host') || profile.id,
-        hostName: params.get('hostName') || profile.username,
-        roomName: params.get('roomName') || (lang === 'ar' ? 'غرفة الدردشة الصوتية' : 'Voice Room'),
-        backgroundId: params.get('bg') || 'cosmic',
-      });
-      setShowVoiceRoom(true);
-    }
-  }, [profile.id, profile.username, lang]);
   const [activeDrawerTab, setActiveDrawerTab] = useState<'level' | 'quests' | 'chat' | null>(null);
   const [chatPopupView, setChatPopupView] = useState<'lobby' | 'friends'>('lobby');
   const [pendingGameTitle, setPendingGameTitle] = useState('');
@@ -1046,15 +1006,6 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
             <span>💬</span>
             <span>{lang === 'ar' ? 'الدردشة' : 'Chat'}</span>
           </button>
-
-          <button
-            type="button"
-            onClick={() => setShowVoiceRoom(true)}
-            className="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-2 shrink-0 border bg-gradient-to-r from-purple-600/90 to-pink-600/90 hover:from-purple-500 hover:to-pink-500 text-white border-purple-400/60 shadow-[0_0_18px_rgba(168,85,247,0.4)]"
-          >
-            <span>🎙️</span>
-            <span>{lang === 'ar' ? 'الغرفة الصوتية' : 'Voice Room'}</span>
-          </button>
         </div>
       </div>
 
@@ -1286,78 +1237,7 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
                   </div>
 
                   {chatPopupView === 'lobby' ? (
-                    <div className="space-y-4">
-                      {/* Active Voice Chat Rooms (Cross-Device Live) */}
-                      <div className="bg-gradient-to-br from-emerald-950/40 via-slate-900/60 to-purple-950/30 rounded-2xl p-3.5 border border-emerald-500/30 space-y-2.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <h4 className="text-xs sm:text-sm font-black text-emerald-300 flex items-center gap-1.5">
-                            <span>🎙️</span>
-                            <span>{lang === 'ar' ? 'غرف الدردشة الصوتية النشطة' : 'Live Voice Chat Rooms'}</span>
-                            <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-[10px] text-emerald-200">
-                              {liveVoiceRooms.length}
-                            </span>
-                          </h4>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveDrawerTab(null);
-                              setInvitedVoiceRoom(null);
-                              setShowVoiceRoom(true);
-                            }}
-                            className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[11px] cursor-pointer transition"
-                          >
-                            {lang === 'ar' ? '👑 افتح غرفتي' : '👑 Open My Room'}
-                          </button>
-                        </div>
-
-                        {liveVoiceRooms.length === 0 ? (
-                          <div className="text-[11px] text-slate-400 py-2 text-center">
-                            {lang === 'ar'
-                              ? 'لا توجد غرف دردشة مفتوحة حالياً — افتح غرفتك الخاصة وادعُ أصدقاءك!'
-                              : 'No open voice rooms right now — open your personal room!'}
-                          </div>
-                        ) : (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            {liveVoiceRooms.map((room) => (
-                              <button
-                                key={room.id}
-                                type="button"
-                                onClick={() => {
-                                  setActiveDrawerTab(null);
-                                  setInvitedVoiceRoom({
-                                    roomId: room.id,
-                                    hostId: room.hostId,
-                                    hostName: room.hostName,
-                                    roomName: room.name,
-                                    backgroundId: room.backgroundId || 'royal_gold',
-                                  });
-                                  setShowVoiceRoom(true);
-                                }}
-                                className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950/80 border border-white/10 hover:border-emerald-400/60 transition text-right cursor-pointer"
-                              >
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <img
-                                    src={getPlayerAvatar(room.hostName, room.hostAvatar)}
-                                    alt={room.hostName}
-                                    className="w-9 h-9 rounded-full object-cover border border-emerald-400/50 shrink-0"
-                                  />
-                                  <div className="min-w-0">
-                                    <div className="text-xs font-extrabold text-white truncate">{room.name}</div>
-                                    <div className="text-[10px] text-slate-400 truncate">
-                                      👑 {room.hostName} · 👥 {room.currentPlayers || 1}
-                                    </div>
-                                  </div>
-                                </div>
-                                <span className="px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-[10px] font-black shrink-0">
-                                  {lang === 'ar' ? 'دخول' : 'Join'}
-                                </span>
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="bg-gradient-to-br from-cyan-900/30 via-slate-900/40 to-blue-900/20 rounded-2xl p-4 sm:p-5 border border-cyan-400/30 space-y-4">
+                    <div className="bg-gradient-to-br from-cyan-900/30 via-slate-900/40 to-blue-900/20 rounded-2xl p-4 sm:p-5 border border-cyan-400/30 space-y-4">
                       <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-800/80 pb-3 gap-3">
                         <div>
                           <h3 className="text-base sm:text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-400 flex items-center gap-2">
@@ -1440,7 +1320,6 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
                           {t.sendBtn}
                         </button>
                       </div>
-                    </div>
                     </div>
                   ) : (
                     <div className="bg-gradient-to-br from-fuchsia-900/30 via-slate-900/40 to-indigo-900/20 border border-fuchsia-400/30 rounded-2xl flex flex-col h-[480px] overflow-hidden">
@@ -1776,62 +1655,6 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
           addToast={addToast}
         />
       )}
-
-      {/* Voice & Game Room (Social Audio Lounge + PlayStation Game Launcher) */}
-      {showVoiceRoom && (() => {
-        const ownerRoomId = getOwnerRoomId(profile.id, 'voice_chat');
-        const saved = loadRoomLocal(profile.id, 'voice_chat');
-        const activeRoomId = invitedVoiceRoom?.roomId || saved?.id || ownerRoomId;
-        const activeHostId = invitedVoiceRoom?.hostId || profile.id;
-        const activeHostName = invitedVoiceRoom?.hostName || profile.username;
-        const activeRoomName =
-          invitedVoiceRoom?.roomName ||
-          saved?.name ||
-          (lang === 'ar' ? `غرفة ${profile.username}` : `${profile.username}'s Room`);
-        const activeBg = invitedVoiceRoom?.backgroundId || saved?.backgroundId || 'cosmic';
-
-        return (
-          <VoiceGameRoom
-            roomId={activeRoomId}
-            initialRoomName={activeRoomName}
-            initialBackgroundId={activeBg}
-            initialAnnouncement={saved?.announcement || ''}
-            hostId={activeHostId}
-            hostName={activeHostName}
-            hostAvatar={activeHostId === profile.id ? (profile.avatar_url || '') : ''}
-            profile={profile}
-            onExit={() => {
-              setShowVoiceRoom(false);
-              setInvitedVoiceRoom(null);
-            }}
-            onCoinsChange={(newCoins) => onUpdate({ ...profile, gold_coins: newCoins }, dailyQuest)}
-            onLaunchGame={(game, roomCtx) => {
-              setShowVoiceRoom(false);
-              if (game.key === 'billiards' || game.key === 'cyber-arena' || game.key === 'fighter') {
-                setSelectedQuickMatchKey(game.key);
-                setShowQuickMatchModal(true);
-              } else {
-                handleStartCafeGame({
-                  roomId: roomCtx.roomId,
-                  gameKey: game.key as CafeGameKey,
-                  roomName: roomCtx.roomName,
-                  role: 'player',
-                  playerCount: 4,
-                  entryFee: 50,
-                  prizeAmount: 190,
-                  isHost: true,
-                  hostId: profile.id,
-                  hostName: profile.username,
-                  hostAvatar: profile.avatar_url || '',
-                  backgroundId: roomCtx.backgroundId,
-                });
-              }
-            }}
-            addToast={addToast}
-            lang={lang}
-          />
-        );
-      })()}
     </div>
   );
 }
