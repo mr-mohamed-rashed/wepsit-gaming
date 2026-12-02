@@ -931,8 +931,13 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
       {/* Cyber-Neon Header */}
       <header className="border-b border-indigo-500/20 bg-[#090c15]/60 backdrop-blur-xl sticky top-0 z-30 shadow-[0_4px_30px_rgba(99,102,241,0.1)]">
         <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <span className="text-2xl font-black bg-gradient-to-r from-amber-400 via-yellow-300 to-indigo-500 bg-clip-text text-transparent tracking-wider">
+          <div className="flex items-center gap-3">
+            <img
+              src="/brand/mg_portal_icon.jpg"
+              alt="Mythic Games Portal"
+              className="w-10 h-10 rounded-xl border border-amber-400/60 shadow-[0_0_16px_rgba(245,158,11,0.35)] object-cover shrink-0"
+            />
+            <span className="text-lg sm:text-2xl font-black bg-gradient-to-r from-amber-400 via-yellow-300 to-indigo-500 bg-clip-text text-transparent tracking-wider">
               MYTHIC GAMES PORTAL
             </span>
           </div>

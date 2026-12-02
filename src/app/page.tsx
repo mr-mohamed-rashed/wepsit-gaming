@@ -6,6 +6,7 @@ import { getCurrentUserSession, AuthResponse } from './actions/authActions';
 import { fetchDailyCheck } from './actions/gameActions'; // Load standard daily check helper
 import AuthForm from '@/components/AuthForm';
 import Dashboard from '@/components/Dashboard';
+import { MythicSplashScreenIntro } from '@/components/MythicSplashScreenIntro';
 
 export default function Home() {
   const [lang, setLang] = useState<'ar' | 'en'>('ar');
@@ -13,11 +14,15 @@ export default function Home() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [dailyQuest, setDailyQuest] = useState<DailyQuest | null>(null);
   const [toasts, setToasts] = useState<{ id: number; message: string; type: 'success' | 'error' | 'warning' }[]>([]);
+  const [showSplash, setShowSplash] = useState(false);
   const loadedUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const savedLang = localStorage.getItem('lang') as 'ar' | 'en';
     if (savedLang) setLang(savedLang);
+    if (!sessionStorage.getItem('mythic_splash_seen')) {
+      setShowSplash(true);
+    }
   }, []);
 
   const toggleLanguage = () => {
@@ -118,6 +123,15 @@ export default function Home() {
 
   return (
     <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="min-h-screen bg-[#0b0f19] text-slate-100 flex flex-col justify-between relative transition-all duration-300">
+      {showSplash && (
+        <MythicSplashScreenIntro
+          lang={lang}
+          onComplete={() => {
+            sessionStorage.setItem('mythic_splash_seen', '1');
+            setShowSplash(false);
+          }}
+        />
+      )}
       
       {/* Floating Language Switcher */}
       <div className="absolute top-4 right-4 z-50">

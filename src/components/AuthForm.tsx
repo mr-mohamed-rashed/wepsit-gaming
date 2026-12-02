@@ -155,9 +155,14 @@ export default function AuthForm({ onAuthSuccess, lang = 'ar' }: AuthFormProps) 
 
   return (
     <div className="w-full max-w-md bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-2xl p-8 shadow-2xl space-y-6">
-      <div className="text-center space-y-2">
-        <h1 className="text-3xl font-black bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-500 bg-clip-text text-transparent tracking-wide">
-          MYTHIC GAMES
+      <div className="text-center space-y-3">
+        <img
+          src="/brand/mg_portal_icon.jpg"
+          alt="MYTHIC GAMES PORTAL"
+          className="w-16 h-16 mx-auto rounded-2xl border-2 border-amber-400/60 shadow-[0_0_25px_rgba(245,158,11,0.4)] object-cover"
+        />
+        <h1 className="text-3xl font-black bg-gradient-to-r from-amber-300 via-yellow-200 to-indigo-400 bg-clip-text text-transparent tracking-wide">
+          MYTHIC GAMES PORTAL
         </h1>
         <p className="text-sm text-slate-400">
           {isLogin ? t.subtitleLogin : t.subtitleSignup}

@@ -16,6 +16,33 @@ export const metadata: Metadata = {
   title: "Mythic Games Portal - منصة ألعاب الممالك",
   description: "المنصة العربية الأولى للألعاب التنافسية أونلاين - لودو، بلياردو، شطرنج، ودومينو",
   manifest: "/manifest.json",
+  icons: {
+    icon: [
+      { url: "/brand/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/brand/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: "/brand/icon-192.png",
+    apple: "/brand/icon-512.png",
+  },
+  openGraph: {
+    title: "MYTHIC GAMES PORTAL - منصة ألعاب الممالك",
+    description: "المنصة العربية الأولى للألعاب التنافسية أونلاين - لودو، بلياردو، شطرنج، دومينو، وأونو",
+    type: "website",
+    images: [
+      {
+        url: "/brand/mg_portal_icon.jpg",
+        width: 512,
+        height: 512,
+        alt: "MYTHIC GAMES PORTAL",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "MYTHIC GAMES PORTAL - منصة ألعاب الممالك",
+    description: "المنصة العربية الأولى للألعاب التنافسية أونلاين",
+    images: ["/brand/mg_portal_icon.jpg"],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
