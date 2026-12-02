@@ -80,8 +80,18 @@ export function VoiceGameRoom({
   const [peakOnlineCount, setPeakOnlineCount] = useState(1);
   const [micSeats, setMicSeats] = useState<Record<number, MicSeatOccupant | null>>({});
   const [myMicSeat, setMyMicSeat] = useState<number | null>(null);
+  const myMicSeatRef = useRef<number | null>(null);
   const [isMicMuted, setIsMicMuted] = useState(true);
+  const isMicMutedRef = useRef<boolean>(true);
   const [micMode, setMicMode] = useState<'all' | 'approval'>('all');
+
+  useEffect(() => {
+    myMicSeatRef.current = myMicSeat;
+  }, [myMicSeat]);
+
+  useEffect(() => {
+    isMicMutedRef.current = isMicMuted;
+  }, [isMicMuted]);
 
   // ─── Chat, Gifts & Progress ─────────────────────────────────
   const [chatTab, setChatTab] = useState<'all' | 'gift' | 'system'>('all');
@@ -157,10 +167,11 @@ export function VoiceGameRoom({
         setPeers(syncedPeers);
         setPeakOnlineCount((prev) => Math.max(prev, syncedPeers.length));
 
-        // Rebuild mic seats from peers' presence
-        setMicSeats((prev) => {
+        // Rebuild mic seats from peers' presence (authoritative for others, myMicSeatRef for self)
+        setMicSeats(() => {
           const nextSeats: Record<number, MicSeatOccupant | null> = {};
           for (const p of syncedPeers) {
+            if (p.id === sessionPeerId) continue; // handled below via myMicSeatRef
             if (typeof p.micSeat === 'number' && p.micSeat >= 0 && p.micSeat < TOTAL_MIC_SLOTS) {
               nextSeats[p.micSeat] = {
                 id: p.id,
@@ -170,12 +181,14 @@ export function VoiceGameRoom({
               };
             }
           }
-          // Keep my local optimistic seat if server hasn't echoed it yet
-          for (const [idxStr, occ] of Object.entries(prev)) {
-            const idx = Number(idxStr);
-            if (occ?.id === sessionPeerId && !nextSeats[idx]) {
-              nextSeats[idx] = occ;
-            }
+          const localSeat = myMicSeatRef.current;
+          if (localSeat !== null && localSeat >= 0 && localSeat < TOTAL_MIC_SLOTS) {
+            nextSeats[localSeat] = {
+              id: sessionPeerId,
+              username: profile.username,
+              avatar: profile.avatar_url || '',
+              isMuted: isMicMutedRef.current,
+            };
           }
           return nextSeats;
         });
