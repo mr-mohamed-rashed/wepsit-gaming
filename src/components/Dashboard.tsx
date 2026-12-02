@@ -14,7 +14,8 @@ import QuickMatchModal, { QuickMatchGameKey, QuickMatchConfig } from './QuickMat
 import { MythicSplashScreenIntro } from './MythicSplashScreenIntro';
 import { GAMES_CONFIG } from '@/config/gamesConfig';
 import { VoiceGameRoom } from './rooms/VoiceGameRoom';
-import { getOwnerRoomId, loadRoomLocal } from '@/lib/rooms';
+import { getOwnerRoomId, loadRoomLocal, subscribeLobby, LobbyRoom } from '@/lib/rooms';
+import { getPlayerAvatar } from '@/lib/avatars';
 
 interface DashboardProps {
   profile: Profile;
@@ -66,6 +67,7 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
   const [selectedQuickMatchKey, setSelectedQuickMatchKey] = useState<QuickMatchGameKey>('billiards');
   const [quickMatchConfig, setQuickMatchConfig] = useState<QuickMatchConfig | null>(null);
   const [showVoiceRoom, setShowVoiceRoom] = useState(false);
+  const [liveVoiceRooms, setLiveVoiceRooms] = useState<LobbyRoom[]>([]);
   const [invitedVoiceRoom, setInvitedVoiceRoom] = useState<{
     roomId: string;
     hostId: string;
@@ -73,6 +75,19 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
     roomName: string;
     backgroundId: string;
   } | null>(null);
+
+  useEffect(() => {
+    const sub = subscribeLobby(
+      'voice_chat',
+      {
+        id: profile.id,
+        username: profile.username,
+        avatar: getPlayerAvatar(profile.username, profile.avatar_url),
+      },
+      (rooms) => setLiveVoiceRooms(rooms)
+    );
+    return () => sub.unsubscribe();
+  }, [profile.id, profile.username, profile.avatar_url]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -291,10 +306,10 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
 
   // Suggested users online to add
   const suggestedPlayers = [
-    { name: lang === 'ar' ? 'البرنس طاولة' : 'Table Prince', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=prince' },
-    { name: lang === 'ar' ? 'معلم كوتشينة' : 'Card Master', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=card' },
-    { name: lang === 'ar' ? 'الملكة ياسمين' : 'Queen Yasmin', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=yasmin' },
-    { name: lang === 'ar' ? 'حريف السيجة' : 'Sega Pro', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=sega' },
+    { name: lang === 'ar' ? 'البرنس طاولة' : 'Table Prince', avatar: '/avatars/avatar_1.jpg' },
+    { name: lang === 'ar' ? 'معلم كوتشينة' : 'Card Master', avatar: '/avatars/avatar_6.jpg' },
+    { name: lang === 'ar' ? 'الملكة ياسمين' : 'Queen Yasmin', avatar: '/avatars/avatar_8.jpg' },
+    { name: lang === 'ar' ? 'حريف السيجة' : 'Sega Pro', avatar: '/avatars/avatar_2.jpg' },
   ];
 
   // Load and seed friends list on mount
@@ -312,8 +327,8 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
         const defaultFriends: Friend[] = [
           {
             id: 'friend-ezzo',
-            name: lang === 'ar' ? 'عزت الدومينو 🤖' : 'Ezzo Domino 🤖',
-            avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=ezzo',
+            name: lang === 'ar' ? 'عزت الدومينو 🀄' : 'Ezzo Domino 🀄',
+            avatar: '/avatars/avatar_6.jpg',
             status: 'online',
             blocked: false,
             chatHistory: [
@@ -322,8 +337,8 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
           },
           {
             id: 'friend-fared',
-            name: lang === 'ar' ? 'فريد البوت 🎲' : 'Fared Bot 🎲',
-            avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=fared',
+            name: lang === 'ar' ? 'فريد المنصورة 🎲' : 'Fared Mansoura 🎲',
+            avatar: '/avatars/avatar_1.jpg',
             status: 'online',
             blocked: false,
             chatHistory: [],
@@ -352,7 +367,7 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
     const newFriend: Friend = {
       id: `friend-${Date.now()}`,
       name: name.trim(),
-      avatar: avatarUrl || `https://api.dicebear.com/7.x/bottts/svg?seed=${name}`,
+      avatar: getPlayerAvatar(name, avatarUrl),
       status: 'online',
       blocked: false,
       chatHistory: [],
@@ -452,7 +467,7 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
       gameId: 'domino-game',
       gameTitle: lang === 'ar' ? 'لعبة الدومينو' : 'Dominoes',
       hostName: lang === 'ar' ? 'عزت الدومينو' : 'Ezzo Domino',
-      hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=ezzo',
+      hostAvatar: '/avatars/avatar_6.jpg',
       createdAt: '12:05 PM',
     },
     {
@@ -460,7 +475,7 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
       gameId: 'uno-game',
       gameTitle: lang === 'ar' ? 'كازينو أونو' : 'UNO Casino',
       hostName: lang === 'ar' ? 'الملكة ياسمين' : 'Queen Yasmin',
-      hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=yasmin',
+      hostAvatar: '/avatars/avatar_8.jpg',
       createdAt: '12:10 PM',
     },
   ]);
@@ -469,14 +484,14 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
     {
       id: 'lobby-1',
       senderName: lang === 'ar' ? 'البرنس طاولة' : 'Table Prince',
-      senderAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=prince',
+      senderAvatar: '/avatars/avatar_1.jpg',
       text: lang === 'ar' ? 'السلام عليكم يا شباب! مين جاهز لتحدي دومينو سريع؟' : 'Hello everyone! Who is up for a quick Dominoes match?',
       time: '12:01 PM',
     },
     {
       id: 'lobby-2',
       senderName: lang === 'ar' ? 'عزت الدومينو' : 'Ezzo Domino',
-      senderAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=ezzo',
+      senderAvatar: '/avatars/avatar_6.jpg',
       text: lang === 'ar' ? 'أنا أنشأت جلسة دومينو مستني لاعب يدخل!' : 'I created a Dominoes session, waiting for someone to join!',
       time: '12:05 PM',
       session: {
@@ -484,7 +499,7 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
         gameId: 'domino-game',
         gameTitle: lang === 'ar' ? 'لعبة الدومينو' : 'Dominoes',
         hostName: lang === 'ar' ? 'عزت الدومينو' : 'Ezzo Domino',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=ezzo',
+        hostAvatar: '/avatars/avatar_6.jpg',
         createdAt: '12:05 PM',
       },
     },
@@ -1271,7 +1286,78 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
                   </div>
 
                   {chatPopupView === 'lobby' ? (
-                    <div className="bg-gradient-to-br from-cyan-900/30 via-slate-900/40 to-blue-900/20 rounded-2xl p-4 sm:p-5 border border-cyan-400/30 space-y-4">
+                    <div className="space-y-4">
+                      {/* Active Voice Chat Rooms (Cross-Device Live) */}
+                      <div className="bg-gradient-to-br from-emerald-950/40 via-slate-900/60 to-purple-950/30 rounded-2xl p-3.5 border border-emerald-500/30 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <h4 className="text-xs sm:text-sm font-black text-emerald-300 flex items-center gap-1.5">
+                            <span>🎙️</span>
+                            <span>{lang === 'ar' ? 'غرف الدردشة الصوتية النشطة' : 'Live Voice Chat Rooms'}</span>
+                            <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-[10px] text-emerald-200">
+                              {liveVoiceRooms.length}
+                            </span>
+                          </h4>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveDrawerTab(null);
+                              setInvitedVoiceRoom(null);
+                              setShowVoiceRoom(true);
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[11px] cursor-pointer transition"
+                          >
+                            {lang === 'ar' ? '👑 افتح غرفتي' : '👑 Open My Room'}
+                          </button>
+                        </div>
+
+                        {liveVoiceRooms.length === 0 ? (
+                          <div className="text-[11px] text-slate-400 py-2 text-center">
+                            {lang === 'ar'
+                              ? 'لا توجد غرف دردشة مفتوحة حالياً — افتح غرفتك الخاصة وادعُ أصدقاءك!'
+                              : 'No open voice rooms right now — open your personal room!'}
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            {liveVoiceRooms.map((room) => (
+                              <button
+                                key={room.id}
+                                type="button"
+                                onClick={() => {
+                                  setActiveDrawerTab(null);
+                                  setInvitedVoiceRoom({
+                                    roomId: room.id,
+                                    hostId: room.hostId,
+                                    hostName: room.hostName,
+                                    roomName: room.name,
+                                    backgroundId: room.backgroundId || 'royal_gold',
+                                  });
+                                  setShowVoiceRoom(true);
+                                }}
+                                className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950/80 border border-white/10 hover:border-emerald-400/60 transition text-right cursor-pointer"
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <img
+                                    src={getPlayerAvatar(room.hostName, room.hostAvatar)}
+                                    alt={room.hostName}
+                                    className="w-9 h-9 rounded-full object-cover border border-emerald-400/50 shrink-0"
+                                  />
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-extrabold text-white truncate">{room.name}</div>
+                                    <div className="text-[10px] text-slate-400 truncate">
+                                      👑 {room.hostName} · 👥 {room.currentPlayers || 1}
+                                    </div>
+                                  </div>
+                                </div>
+                                <span className="px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-[10px] font-black shrink-0">
+                                  {lang === 'ar' ? 'دخول' : 'Join'}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="bg-gradient-to-br from-cyan-900/30 via-slate-900/40 to-blue-900/20 rounded-2xl p-4 sm:p-5 border border-cyan-400/30 space-y-4">
                       <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-800/80 pb-3 gap-3">
                         <div>
                           <h3 className="text-base sm:text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-400 flex items-center gap-2">
@@ -1354,6 +1440,7 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
                           {t.sendBtn}
                         </button>
                       </div>
+                    </div>
                     </div>
                   ) : (
                     <div className="bg-gradient-to-br from-fuchsia-900/30 via-slate-900/40 to-indigo-900/20 border border-fuchsia-400/30 rounded-2xl flex flex-col h-[480px] overflow-hidden">
@@ -1692,8 +1779,8 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
 
       {/* Voice & Game Room (Social Audio Lounge + PlayStation Game Launcher) */}
       {showVoiceRoom && (() => {
-        const ownerRoomId = getOwnerRoomId(profile.id, 'ludo');
-        const saved = loadRoomLocal(profile.id, 'ludo');
+        const ownerRoomId = getOwnerRoomId(profile.id, 'voice_chat');
+        const saved = loadRoomLocal(profile.id, 'voice_chat');
         const activeRoomId = invitedVoiceRoom?.roomId || saved?.id || ownerRoomId;
         const activeHostId = invitedVoiceRoom?.hostId || profile.id;
         const activeHostName = invitedVoiceRoom?.hostName || profile.username;

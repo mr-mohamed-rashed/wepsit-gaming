@@ -1,9 +1,10 @@
 import { isRealSupabaseConfigured, supabaseClient, supabaseAdmin, Profile, DailyQuest } from './supabase';
+import { getPlayerAvatar } from './avatars';
 
 const DEFAULT_PROFILE = (userId: string, username = 'GamerPro_99'): Profile => ({
   id: userId,
   username,
-  avatar_url: `https://api.dicebear.com/7.x/bottts/svg?seed=${username}`,
+  avatar_url: getPlayerAvatar(username),
   gold_coins: 100,
   wins: 5,
   losses: 3,
@@ -103,7 +104,7 @@ export async function getProfile(userId: string): Promise<Profile> {
                      `Player_${userId.substring(0, 8)}`;
     const avatar_url = user?.user_metadata?.avatar_url || 
                        user?.user_metadata?.picture || 
-                       `https://api.dicebear.com/7.x/bottts/svg?seed=${userId}`;
+                       getPlayerAvatar(userId);
 
     const newProfile: Profile = {
       id: userId,

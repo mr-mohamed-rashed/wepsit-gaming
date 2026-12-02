@@ -10,10 +10,16 @@ import {
   RoomEvent,
   saveRoomToServer,
   loadRoomLocal,
+  subscribeLobby,
+  GameKey,
 } from '@/lib/rooms';
-import { getRoomWallpaper } from '@/components/CafeRoomModal';
+import { getRoomWallpaper } from '@/config/roomWallpapers';
+import { getPlayerAvatar } from '@/lib/avatars';
 import { GameConfig } from '@/config/gamesConfig';
-import { PlayStationIcon } from './PlayStationIcon';
+import { RoomHeaderBar } from './RoomHeaderBar';
+import { MicSeatsGrid, MicSeatOccupant } from './MicSeatsGrid';
+import { RoomChatFeed, ChatMessageItem } from './RoomChatFeed';
+import { RoomBottomBar } from './RoomBottomBar';
 import { RoomGamesDrawer } from './RoomGamesDrawer';
 import { RoomGiftModal, RoomGiftItem } from './RoomGiftModal';
 import { RoomInfoSheet, GiftLogEntry } from './RoomInfoSheet';
@@ -21,6 +27,7 @@ import { RoomInfoSheet, GiftLogEntry } from './RoomInfoSheet';
 export interface VoiceGameRoomProps {
   roomId: string;
   initialRoomName: string;
+  initialGameKey?: GameKey;
   initialBackgroundId?: string;
   initialAnnouncement?: string;
   hostId: string;
@@ -34,27 +41,12 @@ export interface VoiceGameRoomProps {
   lang?: 'ar' | 'en';
 }
 
-interface MicSeatOccupant {
-  id: string;
-  username: string;
-  avatar: string;
-  isMuted: boolean;
-}
-
-interface ChatMessageItem {
-  id: string;
-  category: 'chat' | 'gift' | 'system';
-  senderName?: string;
-  text: string;
-  ts: number;
-}
-
 const TOTAL_MIC_SLOTS = 9; // 0 (Host) + 1..8
-const QUICK_EMOJIS = ['😂', '🔥', '❤️', '👏', '🎉', '👑', '😎', '🥳'];
 
 export function VoiceGameRoom({
   roomId,
   initialRoomName,
+  initialGameKey = 'voice_chat',
   initialBackgroundId = 'cosmic',
   initialAnnouncement = '',
   hostId,
@@ -77,6 +69,7 @@ export function VoiceGameRoom({
 
   // ─── Room Visual & Metadata State ───────────────────────────
   const [roomName, setRoomName] = useState(initialRoomName);
+  const [activeMode, setActiveMode] = useState<GameKey>(initialGameKey);
   const [backgroundId, setBackgroundId] = useState(initialBackgroundId);
   const [announcement, setAnnouncement] = useState(initialAnnouncement);
   const [compactMicBar, setCompactMicBar] = useState(false);
@@ -277,6 +270,72 @@ export function VoiceGameRoom({
       roomRef.current = null;
     };
   }, [roomId, sessionPeerId, profile.username, profile.avatar_url, isHost, lang]);
+
+  // ─── Keep Room Published in Supabase Lobby While Host Is Inside ──
+  const lobbyHandleRef = useRef<ReturnType<typeof subscribeLobby> | null>(null);
+
+  useEffect(() => {
+    if (!isHost) return;
+    const resolvedAvatar = getPlayerAvatar(profile.username, profile.avatar_url);
+    const lobby = subscribeLobby(
+      activeMode,
+      { id: profile.id, username: profile.username, avatar: resolvedAvatar },
+      () => {}
+    );
+    lobbyHandleRef.current = lobby;
+
+    return () => {
+      void lobby.publishRoom(null);
+      lobby.unsubscribe();
+      lobbyHandleRef.current = null;
+    };
+  }, [isHost, activeMode, profile.id, profile.username, profile.avatar_url]);
+
+  useEffect(() => {
+    if (!isHost) return;
+    const existing = loadRoomLocal(profile.id, activeMode);
+    const resolvedAvatar = getPlayerAvatar(profile.username, profile.avatar_url);
+
+    void saveRoomToServer({
+      id: roomId,
+      gameKey: activeMode,
+      name: roomName,
+      hostId: profile.id,
+      hostName: profile.username,
+      hostAvatar: resolvedAvatar,
+      stake: existing?.stake || 50,
+      maxPlayers: existing?.maxPlayers || 4,
+      isOpen: true,
+      roomLevel: existing?.roomLevel || 1,
+      roomXp: existing?.roomXp || 0,
+      roomMatches: existing?.roomMatches || 0,
+      bannedIds: existing?.bannedIds || [],
+      backgroundId,
+      announcement,
+      updatedAt: Date.now(),
+    });
+
+    void lobbyHandleRef.current?.publishRoom({
+      id: roomId,
+      gameKey: activeMode,
+      name: roomName,
+      hostId: profile.id,
+      hostName: profile.username,
+      hostAvatar: resolvedAvatar,
+      stake: existing?.stake || 50,
+      maxPlayers: existing?.maxPlayers || 4,
+      status: 'waiting',
+      currentPlayers: Math.max(1, peers.length),
+      isOpen: true,
+      roomLevel: existing?.roomLevel || 1,
+      roomXp: existing?.roomXp || 0,
+      roomMatches: existing?.roomMatches || 0,
+      bannedIds: existing?.bannedIds || [],
+      backgroundId,
+      announcement,
+      updatedAt: Date.now(),
+    });
+  }, [isHost, activeMode, roomId, roomName, backgroundId, announcement, profile.id, profile.username, profile.avatar_url, peers.length]);
 
   // ─── Actions ────────────────────────────────────────────────
   const handleSeatClick = async (slotIndex: number) => {
@@ -575,58 +634,7 @@ export function VoiceGameRoom({
     return messages.filter((m) => m.category === chatTab);
   }, [messages, chatTab]);
 
-  // ─── Render Mic Slot Helper ─────────────────────────────────
-  const renderMicSlot = (slotIndex: number, size: 'lg' | 'md' | 'sm') => {
-    const occupant = micSeats[slotIndex];
-    const isMe = occupant?.id === sessionPeerId;
-    const dim =
-      size === 'lg' ? 'h-16 w-16' : size === 'md' ? 'h-14 w-14' : 'h-9 w-9';
-
-    return (
-      <button
-        key={slotIndex}
-        onClick={() => void handleSeatClick(slotIndex)}
-        className="flex flex-col items-center gap-1 group focus:outline-none"
-      >
-        <div
-          className={`relative ${dim} rounded-full flex items-center justify-center transition-all ${
-            occupant
-              ? isMe
-                ? 'ring-2 ring-emerald-400 shadow-[0_0_15px_rgba(52,211,153,0.5)]'
-                : 'ring-2 ring-amber-400/70'
-              : 'bg-slate-900/55 border border-white/15 hover:bg-white/15'
-          }`}
-        >
-          {occupant ? (
-            <>
-              <img
-                src={
-                  occupant.avatar ||
-                  `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(occupant.username)}`
-                }
-                alt={occupant.username}
-                className="h-full w-full rounded-full object-cover"
-              />
-              <span
-                className={`absolute -bottom-0.5 -right-0.5 h-4 w-4 rounded-full flex items-center justify-center text-[9px] border border-slate-900 ${
-                  occupant.isMuted ? 'bg-red-500 text-white' : 'bg-emerald-500 text-white'
-                }`}
-              >
-                {occupant.isMuted ? '🔇' : '🎙️'}
-              </span>
-            </>
-          ) : (
-            <span className={`${size === 'sm' ? 'text-xs' : 'text-lg'} text-white/60 font-light`}>
-              +
-            </span>
-          )}
-        </div>
-        <span className="text-[10px] text-white/75 font-semibold max-w-[54px] truncate">
-          {occupant ? occupant.username : slotIndex}
-        </span>
-      </button>
-    );
-  };
+  const resolvedHostAvatar = getPlayerAvatar(hostName, hostAvatar);
 
   return (
     <div
@@ -655,298 +663,69 @@ export function VoiceGameRoom({
           </div>
         )}
 
-        {/* ─── 1. TOP HEADER BAR ─────────────────────────────── */}
-        <div className="relative z-10 px-3 pt-3 pb-2 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            {/* Right side (RTL): Room Cover + Name + ID (Opens RoomInfoSheet!) */}
-            <button
-              onClick={() => setShowInfoSheet(true)}
-              className="flex items-center gap-2 rounded-full bg-black/40 backdrop-blur-md border border-white/10 pl-3 pr-1.5 py-1 hover:bg-black/55 transition max-w-[55%]"
-            >
-              <img
-                src={hostAvatar || currentWallpaper.image}
-                alt={roomName}
-                className="h-9 w-9 rounded-xl object-cover border border-amber-400/60 shrink-0"
-              />
-              <div className="text-right min-w-0">
-                <div className="text-xs font-extrabold text-white truncate">{roomName}</div>
-                <div className="text-[10px] text-slate-300 font-mono flex items-center gap-1">
-                  <span
-                    className={`inline-block h-1.5 w-1.5 rounded-full ${
-                      !realtimeReady
-                        ? 'bg-red-500'
-                        : isConnected
-                          ? 'bg-emerald-400'
-                          : 'bg-amber-400 animate-pulse'
-                    }`}
-                  />
-                  <span>
-                    {!realtimeReady
-                      ? lang === 'ar'
-                        ? 'أوفلاين'
-                        : 'Offline'
-                      : isConnected
-                        ? `ID ${roomId.slice(-6)}`
-                        : lang === 'ar'
-                          ? 'جاري الاتصال...'
-                          : 'Connecting...'}
-                  </span>
-                </div>
-              </div>
-            </button>
+        <RoomHeaderBar
+          roomId={roomId}
+          roomName={roomName}
+          hostName={hostName}
+          hostAvatar={resolvedHostAvatar}
+          wallpaperImage={currentWallpaper.image}
+          realtimeReady={realtimeReady}
+          isConnected={isConnected}
+          peers={peers}
+          totalDiamonds={totalDiamonds}
+          rocketProgress={rocketProgress}
+          activeMode={activeMode}
+          isHost={isHost}
+          onSwitchToChat={() => {
+            setActiveMode('voice_chat');
+            addToast(
+              lang === 'ar' ? '🎙️ تم تحويل الغرفة إلى مود الدردشة!' : '🎙️ Switched room to Chat mode!',
+              'success'
+            );
+          }}
+          onOpenGames={() => setShowGamesDrawer(true)}
+          onOpenInfo={() => setShowInfoSheet(true)}
+          onExit={onExit}
+          lang={lang}
+        />
 
-            {/* Center: Top Supporters / Crown Avatars */}
-            <div className="flex items-center -space-x-2 space-x-reverse">
-              {[0, 1, 2].map((i) => (
-                <div
-                  key={i}
-                  className="relative h-7 w-7 rounded-full bg-slate-800/80 border border-amber-400/50 flex items-center justify-center text-[10px]"
-                >
-                  <span className="absolute -top-2 text-[10px]">👑</span>
-                  {peers[i]?.avatar ? (
-                    <img
-                      src={peers[i].avatar}
-                      alt=""
-                      className="h-full w-full rounded-full object-cover"
-                    />
-                  ) : (
-                    <span className="text-white/40">•</span>
-                  )}
-                </div>
-              ))}
-            </div>
+        <MicSeatsGrid
+          micSeats={micSeats}
+          sessionPeerId={sessionPeerId}
+          compactMicBar={compactMicBar}
+          onToggleCompact={() => setCompactMicBar((v) => !v)}
+          onSeatClick={(slot) => void handleSeatClick(slot)}
+          peersCount={peers.length}
+          isHost={isHost}
+          micMode={micMode}
+          onToggleMicMode={() => setMicMode((m) => (m === 'all' ? 'approval' : 'all'))}
+          lang={lang}
+        />
 
-            {/* Left side (RTL): More & Power Exit */}
-            <div className="flex items-center gap-1.5">
-              <button
-                onClick={() => setShowInfoSheet(true)}
-                className="h-8 w-8 rounded-full bg-black/40 border border-white/10 text-white flex items-center justify-center text-sm hover:bg-black/60"
-                title={lang === 'ar' ? 'إعدادات الغرفة' : 'Room Settings'}
-              >
-                •••
-              </button>
-              <button
-                onClick={onExit}
-                className="h-8 w-8 rounded-full bg-black/40 border border-white/10 text-white flex items-center justify-center text-sm hover:bg-red-500/70 transition"
-                title={lang === 'ar' ? 'مغادرة الغرفة' : 'Leave Room'}
-              >
-                ⏻
-              </button>
-            </div>
-          </div>
+        <RoomChatFeed
+          chatTab={chatTab}
+          onChangeTab={setChatTab}
+          messages={filteredMessages}
+          chatEndRef={chatEndRef}
+          lang={lang}
+        />
 
-          {/* Sub-header: Trophy / Diamonds / Rocket Progress */}
-          <div className="flex items-center justify-between gap-2 text-[11px]">
-            <div className="flex items-center gap-1.5">
-              <span className="px-2 py-0.5 rounded-full bg-black/40 border border-white/10 text-amber-300 font-bold">
-                🏆 {totalDiamonds}
-              </span>
-              <span className="px-2 py-0.5 rounded-full bg-black/40 border border-white/10 text-cyan-300 font-bold">
-                👥 {Math.max(1, peers.length)}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/40 border border-white/10">
-              <span className="text-xs">🚀</span>
-              <div className="w-16 h-1.5 rounded-full bg-white/15 overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-pink-500 to-amber-400 transition-all duration-300"
-                  style={{ width: `${rocketProgress}%` }}
-                />
-              </div>
-              <span className="text-[10px] font-bold text-white/80">{rocketProgress}%</span>
-            </div>
-          </div>
-        </div>
-
-        {/* ─── 2. MIC SEATS AREA (Normal vs Compact Mode) ─────── */}
-        <div className="relative z-10 px-3 pt-1 pb-2">
-          {compactMicBar ? (
-            /* Image 2 Compact Mode: Single horizontal strip of all 9 mics */
-            <div className="flex items-center justify-between gap-1 rounded-2xl bg-black/35 backdrop-blur-md border border-white/10 px-2 py-1.5 overflow-x-auto">
-              {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((idx) => renderMicSlot(idx, 'sm'))}
-            </div>
-          ) : (
-            /* Image 1 Expanded Mode: Host (0) centered on top + 2 rows of 4 */
-            <div className="space-y-2.5 py-1">
-              <div className="flex justify-center">{renderMicSlot(0, 'lg')}</div>
-              <div className="grid grid-cols-4 gap-2">
-                {[1, 2, 3, 4].map((idx) => renderMicSlot(idx, 'md'))}
-              </div>
-              <div className="grid grid-cols-4 gap-2">
-                {[5, 6, 7, 8].map((idx) => renderMicSlot(idx, 'md'))}
-              </div>
-            </div>
-          )}
-
-          {/* Online Strip + Expand/Collapse Mic Bar Toggle Button (Red-arrow button in Image 2) */}
-          <div className="mt-2 flex items-center justify-between rounded-xl bg-black/35 backdrop-blur-sm border border-white/10 px-2.5 py-1.5">
-            <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">
-                👤 {Math.max(1, peers.length)}
-              </span>
-              {isHost && (
-                <button
-                  onClick={() =>
-                    setMicMode((m) => (m === 'all' ? 'approval' : 'all'))
-                  }
-                  className="px-2 py-0.5 rounded-lg bg-white/10 text-[10px] font-bold text-slate-200 hover:bg-white/20"
-                >
-                  {micMode === 'all'
-                    ? lang === 'ar'
-                      ? '🎙️ مايك حر'
-                      : '🎙️ Open Mic'
-                    : lang === 'ar'
-                      ? '✋ بموافقة'
-                      : '✋ Approval'}
-                </button>
-              )}
-            </div>
-
-            <button
-              onClick={() => setCompactMicBar((v) => !v)}
-              className="h-7 w-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xs font-bold transition"
-              title={
-                compactMicBar
-                  ? lang === 'ar'
-                    ? 'توسيع المايكات'
-                    : 'Expand Mics'
-                  : lang === 'ar'
-                    ? 'تصغير المايكات'
-                    : 'Collapse Mics'
-              }
-            >
-              {compactMicBar ? '⤢' : '⤡'}
-            </button>
-          </div>
-        </div>
-
-        {/* ─── 3. CHAT FEED WITH TABS (All / Gift / News) ────── */}
-        <div className="relative z-10 flex-1 min-h-0 flex flex-col px-3">
-          {/* Tabs */}
-          <div className="flex items-center gap-4 border-b border-white/10 pb-1.5 mb-2 text-xs font-bold">
-            {(
-              [
-                { id: 'all', labelAr: 'جميع', labelEn: 'All' },
-                { id: 'gift', labelAr: 'هدية', labelEn: 'Gifts' },
-                { id: 'system', labelAr: 'خبر', labelEn: 'News' },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setChatTab(tab.id)}
-                className={`pb-1 transition ${
-                  chatTab === tab.id
-                    ? 'text-white border-b-2 border-amber-400'
-                    : 'text-white/55 hover:text-white/80'
-                }`}
-              >
-                {lang === 'ar' ? tab.labelAr : tab.labelEn}
-              </button>
-            ))}
-          </div>
-
-          {/* Messages */}
-          <div className="flex-1 overflow-y-auto space-y-2 pb-2 pr-0.5">
-            {filteredMessages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`rounded-2xl px-3 py-2 text-xs leading-relaxed backdrop-blur-sm border ${
-                  msg.category === 'gift'
-                    ? 'bg-amber-500/20 border-amber-400/30 text-amber-100'
-                    : msg.category === 'system'
-                      ? 'bg-black/40 border-white/10 text-slate-200'
-                      : 'bg-black/35 border-white/10 text-white'
-                }`}
-              >
-                {msg.senderName && (
-                  <span className="font-extrabold text-amber-300 ml-1.5">
-                    {msg.senderName}:
-                  </span>
-                )}
-                <span>{msg.text}</span>
-              </div>
-            ))}
-            <div ref={chatEndRef} />
-          </div>
-        </div>
-
-        {/* Emoji Quick Picker */}
-        {showEmojiPicker && (
-          <div className="relative z-20 mx-3 mb-2 p-2 rounded-2xl bg-slate-900/95 border border-white/15 flex items-center justify-around">
-            {QUICK_EMOJIS.map((em) => (
-              <button
-                key={em}
-                onClick={() => {
-                  setChatInput((v) => v + em);
-                  setShowEmojiPicker(false);
-                }}
-                className="text-xl hover:scale-125 transition"
-              >
-                {em}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* ─── 4. BOTTOM ACTION BAR ──────────────────────────── */}
-        <div className="relative z-10 px-3 pb-4 pt-2 bg-gradient-to-t from-black/85 via-black/55 to-transparent">
-          <div className="flex items-center gap-2">
-            {/* Chat Input */}
-            <form onSubmit={handleSendChat} className="flex-1 min-w-0">
-              <input
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                placeholder={lang === 'ar' ? 'قل شيئاً...' : 'Say something...'}
-                className="w-full rounded-full bg-white/15 border border-white/15 px-3.5 py-2 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-purple-400"
-              />
-            </form>
-
-            {/* Emoji Button */}
-            <button
-              type="button"
-              onClick={() => setShowEmojiPicker((v) => !v)}
-              className="h-10 w-10 shrink-0 rounded-full bg-white/15 border border-white/10 flex items-center justify-center text-lg hover:bg-white/25 transition"
-              title="Emoji"
-            >
-              😄
-            </button>
-
-            {/* Mic Toggle / Take Seat */}
-            <button
-              type="button"
-              onClick={() => void toggleMyMic()}
-              className={`h-10 w-10 shrink-0 rounded-full border flex items-center justify-center text-lg transition ${
-                myMicSeat !== null && !isMicMuted
-                  ? 'bg-emerald-500 border-emerald-300 text-white shadow-[0_0_15px_rgba(16,185,129,0.6)]'
-                  : 'bg-white/15 border-white/10 text-white hover:bg-white/25'
-              }`}
-              title={lang === 'ar' ? 'المايك' : 'Microphone'}
-            >
-              {myMicSeat !== null && !isMicMuted ? '🎙️' : '🔇'}
-            </button>
-
-            {/* 🎮 Colorful PlayStation Controller Icon -> Opens Games Drawer! */}
-            <button
-              type="button"
-              onClick={() => setShowGamesDrawer(true)}
-              className="h-11 w-11 shrink-0 rounded-full bg-gradient-to-br from-indigo-600/80 to-purple-700/80 border border-purple-400/50 flex items-center justify-center shadow-[0_0_18px_rgba(139,92,246,0.5)] hover:scale-105 active:scale-95 transition"
-              title={lang === 'ar' ? 'ألعاب الغرفة' : 'Room Games'}
-            >
-              <PlayStationIcon size={30} />
-            </button>
-
-            {/* 🎁 Gift Box Button */}
-            <button
-              type="button"
-              onClick={() => setShowGiftModal(true)}
-              className="h-11 w-11 shrink-0 rounded-full bg-gradient-to-br from-amber-500 to-pink-600 border border-amber-300/60 flex items-center justify-center text-xl shadow-[0_0_18px_rgba(245,158,11,0.45)] hover:scale-105 active:scale-95 transition"
-              title={lang === 'ar' ? 'الهدايا' : 'Gifts'}
-            >
-              🎁
-            </button>
-          </div>
-        </div>
+        <RoomBottomBar
+          chatInput={chatInput}
+          onChangeChatInput={setChatInput}
+          onSendChat={handleSendChat}
+          showEmojiPicker={showEmojiPicker}
+          onToggleEmojiPicker={() => setShowEmojiPicker((v) => !v)}
+          onPickEmoji={(em) => {
+            setChatInput((v) => v + em);
+            setShowEmojiPicker(false);
+          }}
+          isMicLive={myMicSeat !== null && !isMicMuted}
+          onToggleMic={() => void toggleMyMic()}
+          onOpenGames={() => setShowGamesDrawer(true)}
+          onOpenGifts={() => setShowGiftModal(true)}
+          lang={lang}
+        />
       </div>
 
       {/* ─── MODALS & DRAWERS ─────────────────────────────────── */}
@@ -956,14 +735,14 @@ export function VoiceGameRoom({
         roomId={roomId}
         roomName={roomName}
         hostName={hostName}
-        hostAvatar={hostAvatar}
+        hostAvatar={resolvedHostAvatar}
         backgroundId={backgroundId}
         announcement={announcement}
         isHost={isHost}
         totalDiamonds={totalDiamonds}
         peakOnlineCount={peakOnlineCount}
         openedMinutes={openedMinutes}
-        admins={peers.filter((p) => p.isDeputy).map((p) => ({ id: p.id, username: p.username, avatar: p.avatar }))}
+        admins={peers.filter((p) => p.isDeputy).map((p) => ({ id: p.id, username: p.username, avatar: getPlayerAvatar(p.username, p.avatar) }))}
         giftHistory={giftHistory}
         onChangeBackground={(wp) => void handleChangeBackground(wp)}
         onUpdateRoomName={(n) => void handleUpdateRoomName(n)}
@@ -978,6 +757,7 @@ export function VoiceGameRoom({
         onClose={() => setShowGamesDrawer(false)}
         onSelectGame={(game) => {
           setShowGamesDrawer(false);
+          setActiveMode(game.key as GameKey);
           onLaunchGame(game, { roomId, roomName, backgroundId });
         }}
         lang={lang}

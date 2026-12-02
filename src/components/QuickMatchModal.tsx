@@ -356,7 +356,7 @@ export default function QuickMatchModal({
                   onClick={handlePlayVsBotNow}
                   className="flex-1 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs cursor-pointer"
                 >
-                  🤖 {lang === 'ar' ? 'العب ضد الكمبيوتر الآن' : 'Play vs Bot Now'}
+                  🎮 {lang === 'ar' ? 'العب ضد الكمبيوتر الآن' : 'Play vs AI Now'}
                 </button>
                 <button
                   type="button"
@@ -381,7 +381,7 @@ export default function QuickMatchModal({
                 onClick={handlePlayVsBotNow}
                 className="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 font-bold text-xs cursor-pointer transition-all"
               >
-                🤖 {lang === 'ar' ? 'لعب تدريبي سريع ضد الكمبيوتر' : 'Quick Practice vs Bot'}
+                🎮 {lang === 'ar' ? 'لعب تدريبي سريع ضد الكمبيوتر' : 'Quick Practice vs AI'}
               </button>
             </div>
           )

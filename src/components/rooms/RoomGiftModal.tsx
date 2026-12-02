@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import type { RoomPeer } from '@/lib/rooms';
+import { getPlayerAvatar } from '@/lib/avatars';
 
 export interface RoomGiftItem {
   id: string;
@@ -105,7 +106,7 @@ export function RoomGiftModal({
               }`}
             >
               <img
-                src={peer.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(peer.username)}`}
+                src={getPlayerAvatar(peer.username, peer.avatar)}
                 alt={peer.username}
                 className="h-5 w-5 rounded-full object-cover"
               />

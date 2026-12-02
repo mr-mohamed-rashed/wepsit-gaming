@@ -12,7 +12,12 @@ import {
   saveRoomToServer,
 } from '@/lib/rooms';
 
-export type CafeGameKey = 'ludo' | 'domino' | 'backgammon' | 'chess' | 'uno' | 'estimation';
+import { getPlayerAvatar } from '@/lib/avatars';
+import { ROOM_WALLPAPERS, getRoomWallpaper, RoomWallpaper } from '@/config/roomWallpapers';
+import { CAFE_GAMES_META, ActiveTableItem, CafeGameKey } from '@/config/cafeGamesMeta';
+
+export { ROOM_WALLPAPERS, getRoomWallpaper };
+export type { RoomWallpaper, CafeGameKey };
 
 export interface CafeRoomConfig {
   roomId: string;
@@ -41,599 +46,6 @@ interface CafeRoomModalProps {
   lang?: 'ar' | 'en';
 }
 
-interface ActiveTableItem {
-  id: string;
-  nameAr: string;
-  nameEn: string;
-  hostName: string;
-  hostAvatar: string;
-  flag: string;
-  playerCount: number;
-  currentPlayers: number;
-  spectatorsCount: number;
-  entryFee: number;
-  prizeAmount: number;
-  status: 'waiting' | 'in_game';
-  subType?: string;
-  isOpen?: boolean;
-  roomLevel?: number;
-  bannedIds?: string[];
-  hostId?: string;
-  backgroundId?: string;
-  announcement?: string;
-}
-
-export interface RoomWallpaper {
-  id: string;
-  nameAr: string;
-  nameEn: string;
-  descAr: string;
-  descEn: string;
-  image: string;
-  icon: string;
-  tagAr: string;
-  tagEn: string;
-  themeGradient: string;
-  borderGlow: string;
-  textColor: string;
-}
-
-export const ROOM_WALLPAPERS: RoomWallpaper[] = [
-  {
-    id: 'royal_gold',
-    nameAr: '🏰 قصر السلاطين والمجلس الملكي (VIP)',
-    nameEn: 'Royal Sultan Palace & Majlis',
-    descAr: 'فخامة المخمل الأحمر والزخارف الذهبية الملكية مع كراسي الشيوخ والقهوة العربية',
-    descEn: 'Luxury crimson velvet with golden royal borders and authentic majlis seating',
-    image: '/board_skin_pharaonic.jpg',
-    icon: '👑',
-    tagAr: 'VIP ملكي',
-    tagEn: 'Royal VIP',
-    themeGradient: 'from-amber-950/90 via-red-950/80 to-slate-950',
-    borderGlow: 'border-amber-400/80 shadow-[0_0_35px_rgba(245,158,11,0.4)]',
-    textColor: 'text-amber-300',
-  },
-  {
-    id: 'pharaonic',
-    nameAr: '🏺 معبد الفراعنة والكنوز الذهبية',
-    nameEn: 'Pharaonic Dynasty & Golden Treasures',
-    descAr: 'نقوش الأهرامات ومفتاح الحياة ونهر النيل الخالد تحت بريق الذهب المصري القديم',
-    descEn: 'Pyramids, hieroglyphics, sacred ankh, and eternal gold of ancient Egypt',
-    image: '/board_skin_pharaonic.jpg',
-    icon: '🏺',
-    tagAr: 'أساطير فرعونية',
-    tagEn: 'Pharaonic',
-    themeGradient: 'from-amber-900/90 via-yellow-950/80 to-slate-950',
-    borderGlow: 'border-yellow-400/80 shadow-[0_0_35px_rgba(234,179,8,0.4)]',
-    textColor: 'text-yellow-300',
-  },
-  {
-    id: 'cosmic',
-    nameAr: '🌌 مجرة الكواكب والنيون السيبراني',
-    nameEn: 'Cosmic Galaxy & Cyber Nebula',
-    descAr: 'سماء الفضاء المظلمة مع سدم النجوم وكواكب بركانية وأضواء النيون الساحرة',
-    descEn: 'Deep outer space, cosmic nebulae, glowing celestial rings and neon pulses',
-    image: '/board_skin_cosmic.jpg',
-    icon: '🪐',
-    tagAr: 'خيال علمي وفضاء',
-    tagEn: 'Cosmic Cyber',
-    themeGradient: 'from-purple-950/90 via-indigo-950/80 to-slate-950',
-    borderGlow: 'border-purple-400/80 shadow-[0_0_35px_rgba(168,85,247,0.4)]',
-    textColor: 'text-purple-300',
-  },
-  {
-    id: 'underwater',
-    nameAr: '🌊 أعماق أطلانطس والمحيط الغارق',
-    nameEn: 'Deep Atlantis Oceanic Abyss',
-    descAr: 'عالم الشعب المرجانية والغواصات والبلورات المائية مع هدوء أمواج البحر',
-    descEn: 'Coral reefs, ancient submerged palaces, glowing aquatic orbs and serene deep blues',
-    image: '/board_skin_underwater.jpg',
-    icon: '🔱',
-    tagAr: 'أعماق البحار',
-    tagEn: 'Deep Atlantis',
-    themeGradient: 'from-cyan-950/90 via-blue-950/80 to-slate-950',
-    borderGlow: 'border-cyan-400/80 shadow-[0_0_35px_rgba(6,182,212,0.4)]',
-    textColor: 'text-cyan-300',
-  },
-  {
-    id: 'traditional_cafe',
-    nameAr: '☕ مقهى الحارة والقهوة البلدي',
-    nameEn: 'Authentic Oriental Ahwa Cafe',
-    descAr: 'أجواء الشاي بالنعناع وشيشة العجمي وطاولات الزهر الخشبية وصوت أم كلثوم',
-    descEn: 'Warm lanterns, mint tea, wooden backgammon tables and vintage oriental melodies',
-    image: '/iron_strike_ahwa.png',
-    icon: '☕',
-    tagAr: 'أجواء القهوة الشعبية',
-    tagEn: 'Oriental Ahwa',
-    themeGradient: 'from-amber-950/90 via-stone-900/80 to-slate-950',
-    borderGlow: 'border-orange-400/80 shadow-[0_0_35px_rgba(249,115,22,0.4)]',
-    textColor: 'text-orange-300',
-  },
-  {
-    id: 'ice_kingdom',
-    nameAr: '❄️ مملكة الجليد والبلورات الزرقاء',
-    nameEn: 'Frost Crystal Ice Citadel',
-    descAr: 'قلعة الصقيع والرياح القطبية مع أحجار الياقوت الأزرق وجليد لا يذوب',
-    descEn: 'Glacial sapphire throne, frostbound runes, and sparkling eternal icicles',
-    image: '/board_skin_ice.jpg',
-    icon: '❄️',
-    tagAr: 'صقيع وجليد',
-    tagEn: 'Frozen Realm',
-    themeGradient: 'from-sky-950/90 via-blue-950/80 to-slate-950',
-    borderGlow: 'border-sky-400/80 shadow-[0_0_35px_rgba(56,189,248,0.4)]',
-    textColor: 'text-sky-300',
-  },
-  {
-    id: 'ancient_temple',
-    nameAr: '🏛️ حلبة أساطير التاريخ والفرسان',
-    nameEn: 'Ancient Chronicles Arena',
-    descAr: 'أعمدة المرمر الرومانية ودروع الفرسان ومدرجات التشجيع الحماسية',
-    descEn: 'Colosseum marble pillars, champion shields, and legendary warrior spirits',
-    image: '/board_skin_ancient.jpg',
-    icon: '⚔️',
-    tagAr: 'معارك وبطولات',
-    tagEn: 'Historical Arena',
-    themeGradient: 'from-stone-900/90 via-zinc-950/80 to-slate-950',
-    borderGlow: 'border-amber-300/80 shadow-[0_0_35px_rgba(252,211,77,0.4)]',
-    textColor: 'text-amber-200',
-  },
-  {
-    id: 'cyber_arena',
-    nameAr: '⚡ صالة النيون والسايبر المستقبلية',
-    nameEn: 'Cyberpunk Neon Battleground',
-    descAr: 'أضواء الليزر المتوهجة وشاشات الهولوجرام وأصوات التحدي الإلكترونية السريعة',
-    descEn: 'Holographic interfaces, laser grids, synthwave pulses and hyper-speed action',
-    image: '/iron_strike_cyber_stage.png',
-    icon: '⚡',
-    tagAr: 'نيون وسايبر',
-    tagEn: 'Cyber Arena',
-    themeGradient: 'from-emerald-950/90 via-slate-950/80 to-black',
-    borderGlow: 'border-emerald-400/80 shadow-[0_0_35px_rgba(52,211,153,0.4)]',
-    textColor: 'text-emerald-300',
-  },
-];
-
-export function getRoomWallpaper(id?: string): RoomWallpaper {
-  return ROOM_WALLPAPERS.find((w) => w.id === id) || ROOM_WALLPAPERS[0];
-}
-
-interface GameCafeMeta {
-  titleAr: string;
-  titleEn: string;
-  subtitleAr: string;
-  subtitleEn: string;
-  icon: string;
-  themeColor: string; // Tailwind gradient / border
-  borderGlow: string;
-  supportedPlayers: number[];
-  defaultPlayers: number;
-  activeTables: ActiveTableItem[];
-}
-
-const CAFE_GAMES_META: Record<CafeGameKey, GameCafeMeta> = {
-  ludo: {
-    titleAr: '🎲 لودو الممالك (طاولات القهوة)',
-    titleEn: '🎲 Mythical Ludo Cafe',
-    subtitleAr: 'طاولات اللودو الشعبية - ادخل كلاعب نرد أو استمتع بالفرجة والتشجيع على المايك 🎙️',
-    subtitleEn: 'Ludo Cafe Tables - Join as a player or spectate from the voice chairs 🎙️',
-    icon: '🎲',
-    themeColor: 'from-emerald-500/20 to-teal-500/20',
-    borderGlow: 'border-emerald-500/30 shadow-[0_0_50px_rgba(16,185,129,0.25)]',
-    supportedPlayers: [2, 4],
-    defaultPlayers: 4,
-    activeTables: [
-      {
-        id: 'ludo-room-1',
-        nameAr: '🏰 قاعة الملوك الكبرى (VIP)',
-        nameEn: 'Grand Kings Hall (VIP)',
-        hostName: 'الساحر الملكي',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=Sahir',
-        flag: '🇪🇬',
-        playerCount: 4,
-        currentPlayers: 3,
-        spectatorsCount: 5,
-        entryFee: 100,
-        prizeAmount: 380,
-        status: 'waiting',
-        backgroundId: 'royal_gold',
-        announcement: 'أهلاً بكم في قاعة كبار الشخصيات.. اللعب برهان عالي وبحضور المتفرجين على المايك 👑🎙️',
-      },
-      {
-        id: 'ludo-room-2',
-        nameAr: '⚡ تحدي النرد السريع (خاطف)',
-        nameEn: 'Blitz Dice Showdown',
-        hostName: 'صقر الخليج',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=Saqr',
-        flag: '🇸🇦',
-        playerCount: 2,
-        currentPlayers: 1,
-        spectatorsCount: 2,
-        entryFee: 50,
-        prizeAmount: 95,
-        status: 'waiting',
-        backgroundId: 'cosmic',
-        announcement: 'سرعة البرق ونرد حاسم.. مواجهة ثنائية مباشرة بدون تردد! ⚡🎲',
-      },
-      {
-        id: 'ludo-room-3',
-        nameAr: '🎲 مجلس أبطال لودو العربي',
-        nameEn: 'Arab Ludo Champions Majlis',
-        hostName: 'حنين نورتي',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=Haneen',
-        flag: '🇦🇪',
-        playerCount: 4,
-        currentPlayers: 4,
-        spectatorsCount: 8,
-        entryFee: 500,
-        prizeAmount: 1900,
-        status: 'in_game',
-        backgroundId: 'underwater',
-        announcement: 'مجلس الأخوة والدردشة الطيبة واللعب النظيف.. مرحباً بالجميع 🎙️🤝',
-      },
-      {
-        id: 'ludo-room-4',
-        nameAr: '🌊 ملتقى الإسكندرية الدولي',
-        nameEn: 'Alexandria Shore Arena',
-        hostName: 'البرنس المصري',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=AhmedEG',
-        flag: '🇪🇬',
-        playerCount: 4,
-        currentPlayers: 2,
-        spectatorsCount: 4,
-        entryFee: 50,
-        prizeAmount: 190,
-        status: 'waiting',
-        backgroundId: 'traditional_cafe',
-        announcement: 'شاي بنعناع وضحك للصبح على شاطئ البحر.. تفضلوا على الطاولة 🌊☕',
-      },
-    ],
-  },
-  domino: {
-    titleAr: '🀄 دومينو 151 (طاولات القهوة البلدي)',
-    titleEn: '🀄 Dominoes 151 Cafe',
-    subtitleAr: 'جلسة دومينو على أصولها - العب شراكة 151 أو فردي، أو اقعد اتفرج واطلب شاي بالنعناع ☕🀄',
-    subtitleEn: 'Authentic Dominoes - Play 151 partnership or singles, or pull up a chair with tea ☕🀄',
-    icon: '🀄',
-    themeColor: 'from-amber-500/20 to-orange-500/20',
-    borderGlow: 'border-amber-500/30 shadow-[0_0_50px_rgba(245,158,11,0.25)]',
-    supportedPlayers: [2, 4],
-    defaultPlayers: 4,
-    activeTables: [
-      {
-        id: 'domino-room-1',
-        nameAr: '☕ قهوة الفيشاوي - شراكة 151',
-        nameEn: 'Fishawy Cafe - Partnership 151',
-        hostName: 'المعلم عزت',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=ezzo',
-        flag: '🇪🇬',
-        playerCount: 4,
-        currentPlayers: 3,
-        spectatorsCount: 6,
-        entryFee: 100,
-        prizeAmount: 380,
-        status: 'waiting',
-      },
-      {
-        id: 'domino-room-2',
-        nameAr: '🀄 تحدي الدومينو الفردي السريع',
-        nameEn: 'Fast 1v1 Domino Duel',
-        hostName: 'حريف الدومينو',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=Hareef',
-        flag: '🇪🇬',
-        playerCount: 2,
-        currentPlayers: 1,
-        spectatorsCount: 3,
-        entryFee: 50,
-        prizeAmount: 95,
-        status: 'waiting',
-      },
-      {
-        id: 'domino-room-3',
-        nameAr: '👑 حرافيش السيدة زينب (VIP)',
-        nameEn: 'Sayeda VIP Domino Lounge',
-        hostName: 'أبو علي الجدع',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=AboAli',
-        flag: '🇪🇬',
-        playerCount: 4,
-        currentPlayers: 4,
-        spectatorsCount: 9,
-        entryFee: 250,
-        prizeAmount: 950,
-        status: 'in_game',
-      },
-      {
-        id: 'domino-room-4',
-        nameAr: '🌟 روقان المنشية ومحطة الرمل',
-        nameEn: 'Alexandria Manshiya Breeze',
-        hostName: 'كابتن ماجد',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=Maged',
-        flag: '🇪🇬',
-        playerCount: 4,
-        currentPlayers: 2,
-        spectatorsCount: 4,
-        entryFee: 50,
-        prizeAmount: 190,
-        status: 'waiting',
-      },
-    ],
-  },
-  backgammon: {
-    titleAr: '🎲 لعبة الطاولة والشيش (مجلس القهوة)',
-    titleEn: '🎲 Classic Backgammon Majlis',
-    subtitleAr: 'طاولة الزهر المصرية الأصيلة - رمي نرد وتكتيك وحبس، ادخل العب أو اتفرج وعلق على الرميات 🎲',
-    subtitleEn: 'Classic Backgammon Majlis - Roll dice, bear off checkers, or cheer from spectator seats 🎲',
-    icon: '🎲',
-    themeColor: 'from-cyan-500/20 to-blue-500/20',
-    borderGlow: 'border-cyan-500/30 shadow-[0_0_50px_rgba(6,182,212,0.25)]',
-    supportedPlayers: [2],
-    defaultPlayers: 2,
-    activeTables: [
-      {
-        id: 'bg-room-1',
-        nameAr: '🎲 شيش خان الخليلي العتيق',
-        nameEn: 'Khan El-Khalili Antique Sheesh',
-        hostName: 'البرنس حامد',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=Hamed',
-        flag: '🇪🇬',
-        playerCount: 2,
-        currentPlayers: 1,
-        spectatorsCount: 5,
-        entryFee: 100,
-        prizeAmount: 190,
-        status: 'waiting',
-      },
-      {
-        id: 'bg-room-2',
-        nameAr: '⚡ طاولة 31 السريعة (خاطف)',
-        nameEn: 'Speed 31 Backgammon',
-        hostName: 'داهية النرد',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=Dahia',
-        flag: '🇸🇦',
-        playerCount: 2,
-        currentPlayers: 1,
-        spectatorsCount: 3,
-        entryFee: 50,
-        prizeAmount: 95,
-        status: 'waiting',
-      },
-      {
-        id: 'bg-room-3',
-        nameAr: '🏆 نهائي طاولة الزهر الملكية (VIP)',
-        nameEn: 'Royal Backgammon Grand Finals',
-        hostName: 'الباشا سامح',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=Sameh',
-        flag: '🇪🇬',
-        playerCount: 2,
-        currentPlayers: 2,
-        spectatorsCount: 12,
-        entryFee: 500,
-        prizeAmount: 950,
-        status: 'in_game',
-      },
-      {
-        id: 'bg-room-4',
-        nameAr: '☕ قعدة قهوة بلدي رايقة',
-        nameEn: 'Cozy Egyptian Cafe Match',
-        hostName: 'الشيخ رضوان',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=Radwan',
-        flag: '🇪🇬',
-        playerCount: 2,
-        currentPlayers: 1,
-        spectatorsCount: 4,
-        entryFee: 50,
-        prizeAmount: 95,
-        status: 'waiting',
-      },
-    ],
-  },
-  chess: {
-    titleAr: '♟️ شطرنج الأساطير 3D (صراع العقول)',
-    titleEn: '♟️ Grandmaster 3D Chess Arena',
-    subtitleAr: 'معارك الشطرنج الملكية ثلاثية الأبعاد - نافس عمالقة التكتيك أو تابع المباراة السينمائية كمتفرج ♟️✨',
-    subtitleEn: 'Grandmaster 3D Chess Battles - Duel brilliant minds or spectate epic cinematic kills ♟️✨',
-    icon: '♟️',
-    themeColor: 'from-indigo-500/20 to-purple-500/20',
-    borderGlow: 'border-indigo-500/30 shadow-[0_0_50px_rgba(99,102,241,0.25)]',
-    supportedPlayers: [2],
-    defaultPlayers: 2,
-    activeTables: [
-      {
-        id: 'chess-room-1',
-        nameAr: '♟️ معركة الأساتذة الكبار (Grandmaster)',
-        nameEn: 'Grandmaster Arena',
-        hostName: 'كاسباروف الشرق',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=Kasparov',
-        flag: '🇪🇬',
-        playerCount: 2,
-        currentPlayers: 1,
-        spectatorsCount: 7,
-        entryFee: 100,
-        prizeAmount: 190,
-        status: 'waiting',
-      },
-      {
-        id: 'chess-room-2',
-        nameAr: '⚡ شطرنج خاطف 5 دقائق (Blitz)',
-        nameEn: '5-Minute Blitz Chess',
-        hostName: 'الفارس الصامت',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=Knight',
-        flag: '🇸🇦',
-        playerCount: 2,
-        currentPlayers: 1,
-        spectatorsCount: 4,
-        entryFee: 50,
-        prizeAmount: 95,
-        status: 'waiting',
-      },
-      {
-        id: 'chess-room-3',
-        nameAr: '🏰 قلعة الأساطير الذهبية (VIP)',
-        nameEn: 'Golden Castle VIP Match',
-        hostName: 'ملك الرقعة',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=KingBoard',
-        flag: '🇦🇪',
-        playerCount: 2,
-        currentPlayers: 2,
-        spectatorsCount: 15,
-        entryFee: 500,
-        prizeAmount: 950,
-        status: 'in_game',
-      },
-      {
-        id: 'chess-room-4',
-        nameAr: '⚔️ صراع العقول والافتتاحيات',
-        nameEn: 'Tactical Minds Showdown',
-        hostName: 'دكتور شطرنج',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=DocChess',
-        flag: '🇪🇬',
-        playerCount: 2,
-        currentPlayers: 1,
-        spectatorsCount: 6,
-        entryFee: 100,
-        prizeAmount: 190,
-        status: 'waiting',
-      },
-    ],
-  },
-  uno: {
-    titleAr: '🔴 كازينو أونو (صالة الكروت السريعة)',
-    titleEn: '🔴 UNO Casino Lounge',
-    subtitleAr: 'أسرع ألعاب الكروت الشعبية - ارمي كروت الأكشن، اسحب 4، أو قضيها تشجيع وهدايا في مقاعد المتفرجين 🔴🃏',
-    subtitleEn: 'High-speed Uno Card Games - Draw 4, play wildcards, or cheer from spectator seats 🔴🃏',
-    icon: '🔴',
-    themeColor: 'from-rose-500/20 to-pink-500/20',
-    borderGlow: 'border-rose-500/30 shadow-[0_0_50px_rgba(244,63,94,0.25)]',
-    supportedPlayers: [2, 4],
-    defaultPlayers: 4,
-    activeTables: [
-      {
-        id: 'uno-room-1',
-        nameAr: '🔴 صالة كازينو أونو الملكية (VIP)',
-        nameEn: 'Royal Uno Casino Lounge',
-        hostName: 'لونا السريعة',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=Luna',
-        flag: '🇪🇬',
-        playerCount: 4,
-        currentPlayers: 3,
-        spectatorsCount: 6,
-        entryFee: 100,
-        prizeAmount: 380,
-        status: 'waiting',
-      },
-      {
-        id: 'uno-room-2',
-        nameAr: '⚡ سحب 4 وتحدي الكروت النارية',
-        nameEn: 'Draw 4 Fire Cards Challenge',
-        hostName: 'كرت الذهب',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=GoldCard',
-        flag: '🇸🇦',
-        playerCount: 4,
-        currentPlayers: 2,
-        spectatorsCount: 3,
-        entryFee: 50,
-        prizeAmount: 190,
-        status: 'waiting',
-      },
-      {
-        id: 'uno-room-3',
-        nameAr: '🃏 تحدي أونو الثنائي السريع',
-        nameEn: 'Speed 1v1 Uno Duel',
-        hostName: 'ماستر أونو',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=UnoMaster',
-        flag: '🇦🇪',
-        playerCount: 2,
-        currentPlayers: 1,
-        spectatorsCount: 4,
-        entryFee: 50,
-        prizeAmount: 95,
-        status: 'waiting',
-      },
-      {
-        id: 'uno-room-4',
-        nameAr: '💎 طاولة النيون الاحترافية',
-        nameEn: 'Pro Neon Cards Lounge',
-        hostName: 'الأسطورة ياسمين',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=YasminUno',
-        flag: '🇪🇬',
-        playerCount: 4,
-        currentPlayers: 4,
-        spectatorsCount: 10,
-        entryFee: 250,
-        prizeAmount: 950,
-        status: 'in_game',
-      },
-    ],
-  },
-  estimation: {
-    titleAr: '🎰 استميشن الملوك (صالون الكوتشينة)',
-    titleEn: '🎰 Royal Estimation Salon',
-    subtitleAr: 'لعبة استميشن الكوتشينة المصرية - احسب الكول بدقة، العب مع شريكك، أو ادخل كمتفرج واستمتع بحسابات المعلمين 🎰🃏',
-    subtitleEn: 'Egyptian Estimation Card Salon - Accurate bids, smart partnership, or watch masters bid 🎰🃏',
-    icon: '🎰',
-    themeColor: 'from-violet-500/20 to-purple-500/20',
-    borderGlow: 'border-violet-500/30 shadow-[0_0_50px_rgba(139,92,246,0.25)]',
-    supportedPlayers: [4],
-    defaultPlayers: 4,
-    activeTables: [
-      {
-        id: 'est-room-1',
-        nameAr: '👑 صالون استميشن الباشوات (VIP)',
-        nameEn: 'Pashas Estimation Salon',
-        hostName: 'ملك الكول',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=KingCall',
-        flag: '🇪🇬',
-        playerCount: 4,
-        currentPlayers: 3,
-        spectatorsCount: 8,
-        entryFee: 250,
-        prizeAmount: 950,
-        status: 'waiting',
-      },
-      {
-        id: 'est-room-2',
-        nameAr: '♠️ طاولة الروقان والتقدير الذكي',
-        nameEn: 'Smart Call & Bids Table',
-        hostName: 'حريف كوتشينة',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=HareefCards',
-        flag: '🇪🇬',
-        playerCount: 4,
-        currentPlayers: 2,
-        spectatorsCount: 5,
-        entryFee: 100,
-        prizeAmount: 380,
-        status: 'waiting',
-      },
-      {
-        id: 'est-room-3',
-        nameAr: '💎 استميشن الملوك الكبرى (VIP)',
-        nameEn: 'Grand Royal Estimation',
-        hostName: 'كازينو البرنس',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=CasinoPrince',
-        flag: '🇦🇪',
-        playerCount: 4,
-        currentPlayers: 4,
-        spectatorsCount: 14,
-        entryFee: 500,
-        prizeAmount: 1900,
-        status: 'in_game',
-      },
-      {
-        id: 'est-room-4',
-        nameAr: '🃏 تحدي اللمة البلدي المصري',
-        nameEn: 'Traditional Egyptian Gathering',
-        hostName: 'سليم أبو الدهب',
-        hostAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=Saleem',
-        flag: '🇪🇬',
-        playerCount: 4,
-        currentPlayers: 1,
-        spectatorsCount: 4,
-        entryFee: 50,
-        prizeAmount: 190,
-        status: 'waiting',
-      },
-    ],
-  },
-};
 
 export default function CafeRoomModal({
   gameKey,
@@ -672,62 +84,60 @@ export default function CafeRoomModal({
   const lobbyPubRef = useRef<((room: LobbyRoom | null) => Promise<void>) | null>(null);
 
   useEffect(() => {
-    if (gameKey === 'ludo') {
-      const ownerRoomId = getOwnerRoomId(profile.id, 'ludo');
-      const savedOwner = loadRoomLocal(profile.id, 'ludo');
-      if (savedOwner) {
-        setMyPermanentRoom({
-          id: savedOwner.id,
-          nameAr: savedOwner.name,
-          nameEn: savedOwner.name,
-          hostName: savedOwner.hostName,
-          hostAvatar: savedOwner.hostAvatar || profile.avatar_url || '',
-          flag: '👑',
-          playerCount: savedOwner.maxPlayers || 4,
-          currentPlayers: 1,
-          spectatorsCount: 0,
-          entryFee: savedOwner.stake || 50,
-          prizeAmount: (savedOwner.stake || 50) * (savedOwner.maxPlayers === 2 ? 1.9 : 3.8),
-          status: 'waiting',
-          isOpen: savedOwner.isOpen,
-          roomLevel: savedOwner.roomLevel,
-          bannedIds: savedOwner.bannedIds,
-          hostId: profile.id,
-          backgroundId: savedOwner.backgroundId || 'royal_gold',
-          announcement: savedOwner.announcement || (lang === 'ar' ? 'أهلاً بكم في مجلسنا المتواضع.. نورتونا جميعاً! 👑🎙️' : 'Welcome to our room! 👑🎙️'),
-        });
-        setSelectedWallpaperId(savedOwner.backgroundId || 'royal_gold');
-      }
-      void fetchRoomFromServer(ownerRoomId, 'ludo').then((remote) => {
-        if (remote && remote.id) {
-          setMyPermanentRoom({
-            id: remote.id,
-            nameAr: remote.name || (lang === 'ar' ? `غرفة ${profile.username} 👑` : `${profile.username}'s Room 👑`),
-            nameEn: remote.name || `${profile.username}'s Room 👑`,
-            hostName: remote.hostName || profile.username,
-            hostAvatar: remote.hostAvatar || profile.avatar_url || '',
-            flag: '👑',
-            playerCount: remote.maxPlayers || 4,
-            currentPlayers: 1,
-            spectatorsCount: 0,
-            entryFee: remote.stake || 50,
-            prizeAmount: (remote.stake || 50) * ((remote.maxPlayers || 4) === 2 ? 1.9 : 3.8),
-            status: 'waiting',
-            isOpen: remote.isOpen !== false,
-            roomLevel: remote.roomLevel || 1,
-            bannedIds: remote.bannedIds || [],
-            hostId: profile.id,
-            backgroundId: remote.backgroundId || 'royal_gold',
-            announcement: remote.announcement || (lang === 'ar' ? 'أهلاً بكم في مجلسنا المتواضع.. نورتونا جميعاً! 👑🎙️' : 'Welcome to our room! 👑🎙️'),
-          });
-          if (remote.backgroundId) {
-            setSelectedWallpaperId(remote.backgroundId);
-          }
-        }
+    const ownerRoomId = getOwnerRoomId(profile.id, gameKey);
+    const savedOwner = loadRoomLocal(profile.id, gameKey);
+    if (savedOwner) {
+      setMyPermanentRoom({
+        id: savedOwner.id,
+        nameAr: savedOwner.name,
+        nameEn: savedOwner.name,
+        hostName: savedOwner.hostName,
+        hostAvatar: getPlayerAvatar(savedOwner.hostName, savedOwner.hostAvatar || profile.avatar_url),
+        flag: '👑',
+        playerCount: savedOwner.maxPlayers || 4,
+        currentPlayers: 1,
+        spectatorsCount: 0,
+        entryFee: savedOwner.stake || 50,
+        prizeAmount: (savedOwner.stake || 50) * (savedOwner.maxPlayers === 2 ? 1.9 : 3.8),
+        status: 'waiting',
+        isOpen: savedOwner.isOpen,
+        roomLevel: savedOwner.roomLevel,
+        bannedIds: savedOwner.bannedIds,
+        hostId: profile.id,
+        backgroundId: savedOwner.backgroundId || 'royal_gold',
+        announcement: savedOwner.announcement || (lang === 'ar' ? 'أهلاً بكم في مجلسنا المتواضع.. نورتونا جميعاً! 👑🎙️' : 'Welcome to our room! 👑🎙️'),
       });
+      setSelectedWallpaperId(savedOwner.backgroundId || 'royal_gold');
     } else {
       setMyPermanentRoom(null);
     }
+    void fetchRoomFromServer(ownerRoomId, gameKey).then((remote) => {
+      if (remote && remote.id) {
+        setMyPermanentRoom({
+          id: remote.id,
+          nameAr: remote.name || (lang === 'ar' ? `غرفة ${profile.username} 👑` : `${profile.username}'s Room 👑`),
+          nameEn: remote.name || `${profile.username}'s Room 👑`,
+          hostName: remote.hostName || profile.username,
+          hostAvatar: getPlayerAvatar(remote.hostName || profile.username, remote.hostAvatar || profile.avatar_url),
+          flag: '👑',
+          playerCount: remote.maxPlayers || 4,
+          currentPlayers: 1,
+          spectatorsCount: 0,
+          entryFee: remote.stake || 50,
+          prizeAmount: (remote.stake || 50) * ((remote.maxPlayers || 4) === 2 ? 1.9 : 3.8),
+          status: 'waiting',
+          isOpen: remote.isOpen !== false,
+          roomLevel: remote.roomLevel || 1,
+          bannedIds: remote.bannedIds || [],
+          hostId: profile.id,
+          backgroundId: remote.backgroundId || 'royal_gold',
+          announcement: remote.announcement || (lang === 'ar' ? 'أهلاً بكم في مجلسنا المتواضع.. نورتونا جميعاً! 👑🎙️' : 'Welcome to our room! 👑🎙️'),
+        });
+        if (remote.backgroundId) {
+          setSelectedWallpaperId(remote.backgroundId);
+        }
+      }
+    });
 
     const sub = subscribeLobby(
       gameKey,
@@ -743,7 +153,7 @@ export default function CafeRoomModal({
             nameAr: r.name,
             nameEn: r.name,
             hostName: r.hostName,
-            hostAvatar: r.hostAvatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(r.hostName)}`,
+            hostAvatar: getPlayerAvatar(r.hostName, r.hostAvatar),
             flag: '🌐',
             playerCount: r.maxPlayers || 4,
             currentPlayers: r.currentPlayers || 1,
@@ -810,8 +220,8 @@ export default function CafeRoomModal({
   };
 
   const handleCreateRoom = () => {
-    const persistentId = gameKey === 'ludo' ? getOwnerRoomId(profile.id, 'ludo') : `room-${Date.now().toString().slice(-4)}`;
-    const existingOwner = gameKey === 'ludo' ? loadRoomLocal(profile.id, 'ludo') : null;
+    const persistentId = getOwnerRoomId(profile.id, gameKey);
+    const existingOwner = loadRoomLocal(profile.id, gameKey);
     const finalName = roomNameInput || (lang === 'ar' ? `غرفة ${profile.username} 👑` : `${profile.username}'s Room 👑`);
     const finalBackground = selectedWallpaperId || 'royal_gold';
     const finalAnnouncement = roomAnnouncementInput || (lang === 'ar' ? 'أهلاً بكم في مجلسنا.. نورتونا جميعاً! 🎙️👑' : 'Welcome to our room! 🎙️👑');
@@ -831,26 +241,24 @@ export default function CafeRoomModal({
       backgroundId: finalBackground,
       announcement: finalAnnouncement,
     };
-    if (gameKey === 'ludo') {
-      void saveRoomToServer({
-        id: persistentId,
-        gameKey: 'ludo',
-        name: finalName,
-        hostId: profile.id,
-        hostName: profile.username,
-        hostAvatar: profile.avatar_url || '',
-        stake: entryFee,
-        maxPlayers: playerCount,
-        isOpen: true,
-        roomLevel: existingOwner?.roomLevel || 1,
-        roomXp: existingOwner?.roomXp || 0,
-        roomMatches: existingOwner?.roomMatches || 0,
-        bannedIds: existingOwner?.bannedIds || [],
-        backgroundId: finalBackground,
-        announcement: finalAnnouncement,
-        updatedAt: Date.now(),
-      });
-    }
+    void saveRoomToServer({
+      id: persistentId,
+      gameKey,
+      name: finalName,
+      hostId: profile.id,
+      hostName: profile.username,
+      hostAvatar: profile.avatar_url || '',
+      stake: entryFee,
+      maxPlayers: playerCount,
+      isOpen: true,
+      roomLevel: existingOwner?.roomLevel || 1,
+      roomXp: existingOwner?.roomXp || 0,
+      roomMatches: existingOwner?.roomMatches || 0,
+      bannedIds: existingOwner?.bannedIds || [],
+      backgroundId: finalBackground,
+      announcement: finalAnnouncement,
+      updatedAt: Date.now(),
+    });
     if (lobbyPubRef.current) {
       void lobbyPubRef.current({
         id: config.roomId,
@@ -1615,7 +1023,7 @@ export default function CafeRoomModal({
                   <div className="relative z-10 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <div className="w-10 h-10 rounded-full border-2 border-amber-400 overflow-hidden shadow">
-                        <img src={profile.avatar_url || 'https://api.dicebear.com/7.x/bottts/svg?seed=Host'} alt="Avatar" className="w-full h-full object-cover" />
+                        <img src={getPlayerAvatar(profile.username, profile.avatar_url)} alt="Avatar" className="w-full h-full object-cover" />
                       </div>
                       <div>
                         <div className="text-xs sm:text-sm font-black text-white flex items-center gap-1">

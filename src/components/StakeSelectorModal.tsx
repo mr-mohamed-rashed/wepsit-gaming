@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Profile } from '@/lib/supabase';
+import { REALISTIC_PERSONAS } from '@/lib/avatars';
 
 export interface GameTableOption {
   id: string;
@@ -79,16 +80,7 @@ export const GAME_TABLES: GameTableOption[] = [
   }
 ];
 
-export const GHOST_BOTS = [
-  { name: 'أحمد_البرنس', flag: '🇪🇬', country: 'مصر', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=AhmedEG', wins: 84 },
-  { name: 'سلطان_الرياض_VIP', flag: '🇸🇦', country: 'السعودية', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=SultanKSA', wins: 112 },
-  { name: 'صقر_دبي_99', flag: '🇦🇪', country: 'الإمارات', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=SaqrUAE', wins: 140 },
-  { name: 'Capo_Alexandria', flag: '🇪🇬', country: 'مصر', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=CapoAlex', wins: 45 },
-  { name: 'Shadow_Striker_Q8', flag: '🇰🇼', country: 'الكويت', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=ShadowKW', wins: 62 },
-  { name: 'نور_الهدى_العربي', flag: '🇲🇦', country: 'المغرب', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=NourMA', wins: 38 },
-  { name: 'جوكر_القاهرة', flag: '🇪🇬', country: 'مصر', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=JokerCairo', wins: 53 },
-  { name: 'اسد_الأطلس_Pro', flag: '🇲🇦', country: 'المغرب', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=AtlasLion', wins: 125 }
-];
+export const GHOST_BOTS = REALISTIC_PERSONAS;
 
 interface StakeSelectorModalProps {
   gameTitle: string;

@@ -1,5 +1,6 @@
 import { isRealSupabaseConfigured, supabaseClient, Profile } from '@/lib/supabase';
 import { getProfile, saveMockDb, getActiveUserId, setActiveUserId, clearActiveUserId } from '@/lib/supabaseServer';
+import { getPlayerAvatar } from '@/lib/avatars';
 
 export interface AuthResponse {
   success: boolean;
@@ -27,7 +28,7 @@ export async function signUpUser(username: string, email: string): Promise<AuthR
         options: {
           data: {
             username,
-            avatar_url: `https://api.dicebear.com/7.x/bottts/svg?seed=${username}`,
+            avatar_url: getPlayerAvatar(username),
           }
         }
       });
@@ -47,7 +48,7 @@ export async function signUpUser(username: string, email: string): Promise<AuthR
       const newProfile: Profile = {
         id: mockId,
         username,
-        avatar_url: `https://api.dicebear.com/7.x/bottts/svg?seed=${username}`,
+        avatar_url: getPlayerAvatar(username),
         gold_coins: 100, // 100 Welcome coins
         wins: 0,
         losses: 0,
@@ -157,7 +158,7 @@ export async function loginAsDevAdmin(): Promise<AuthResponse> {
     const devProfile: Profile = {
       id: mockId,
       username: 'Developer_Admin 🛠️',
-      avatar_url: `https://api.dicebear.com/7.x/bottts/svg?seed=DeveloperAdmin`,
+      avatar_url: getPlayerAvatar('DeveloperAdmin'),
       gold_coins: 99999, // Unlimited coins
       wins: 150,
       losses: 5,

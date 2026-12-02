@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ROOM_WALLPAPERS, getRoomWallpaper } from '@/components/CafeRoomModal';
+import { ROOM_WALLPAPERS, getRoomWallpaper } from '@/config/roomWallpapers';
+import { getPlayerAvatar } from '@/lib/avatars';
 
 export interface GiftLogEntry {
   id: string;
@@ -198,7 +199,7 @@ export function RoomInfoSheet({
             <div className="flex items-center gap-3.5 pt-1">
               <div className="relative h-16 w-16 shrink-0 rounded-2xl overflow-hidden border-2 border-amber-400/60 shadow-lg">
                 <img
-                  src={hostAvatar || currentWallpaper.image}
+                  src={getPlayerAvatar(hostName, hostAvatar)}
                   alt={roomName}
                   className="h-full w-full object-cover"
                 />

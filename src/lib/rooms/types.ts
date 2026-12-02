@@ -7,6 +7,7 @@
 
 // ─── Game Keys ────────────────────────────────────────────────
 export type GameKey =
+  | 'voice_chat'
   | 'ludo'
   | 'domino'
   | 'backgammon'

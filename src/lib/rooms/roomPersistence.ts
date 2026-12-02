@@ -8,23 +8,25 @@
 import { getRoomClient } from './roomClient';
 import type { GameKey, PersistentRoom } from './types';
 
-// ─── Owner Room ID ────────────────────────────────────────────
-export function getOwnerRoomId(ownerId: string, gameKey: GameKey = 'ludo'): string {
+// ─── Owner Room ID (Unified: 1 personal room per user across all devices & modes) ───
+export function getOwnerRoomId(ownerId: string, _gameKey: GameKey = 'voice_chat'): string {
   const safeId = (ownerId || 'guest').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 20) || 'guest';
-  return `room-${gameKey}-owner-${safeId}`;
+  return `room-owner-${safeId}`;
 }
 
 // ─── Local Storage ────────────────────────────────────────────
-export function loadRoomLocal(ownerId: string, gameKey: GameKey = 'ludo'): PersistentRoom | null {
+export function loadRoomLocal(ownerId: string, gameKey: GameKey = 'voice_chat'): PersistentRoom | null {
   if (typeof window === 'undefined') return null;
   try {
+    const unified = localStorage.getItem(`room_owner_unified_${ownerId}`);
+    if (unified) return JSON.parse(unified) as PersistentRoom;
     const raw = localStorage.getItem(`room_owner_${gameKey}_${ownerId}`);
-    // Fallback to legacy key
-    if (!raw && gameKey === 'ludo') {
+    if (raw) return JSON.parse(raw) as PersistentRoom;
+    if (gameKey === 'ludo') {
       const legacy = localStorage.getItem(`ludo_owner_room_${ownerId}`);
       return legacy ? (JSON.parse(legacy) as PersistentRoom) : null;
     }
-    return raw ? (JSON.parse(raw) as PersistentRoom) : null;
+    return null;
   } catch {
     return null;
   }
@@ -33,6 +35,7 @@ export function loadRoomLocal(ownerId: string, gameKey: GameKey = 'ludo'): Persi
 export function saveRoomLocal(room: PersistentRoom) {
   if (typeof window === 'undefined') return;
   try {
+    localStorage.setItem(`room_owner_unified_${room.hostId}`, JSON.stringify(room));
     localStorage.setItem(`room_owner_${room.gameKey}_${room.hostId}`, JSON.stringify(room));
     localStorage.setItem(
       `room_meta_${room.id}`,
