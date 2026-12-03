@@ -846,7 +846,7 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
   }));
   const gameCardsMap: Record<string, string> = {
     chess: '/chess_card.png',
-    ludo: '/mythical_ludo_card.png',
+    ludo: '/ludo_sparks_card.png',
     estimation: '/estimation_card.jpg',
     uno: '/uno_card.png',
     'cyber-arena': '/cyber_card.png',
@@ -1037,11 +1037,13 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
                   game.isReady ? 'cursor-pointer' : 'opacity-70'
                 }`}
               >
-                <div className="relative aspect-video w-full overflow-hidden bg-slate-900">
+                <div className="relative aspect-video w-full overflow-hidden bg-gradient-to-br from-slate-950 via-indigo-950/60 to-slate-900">
                   <img
                     src={game.image}
                     alt={game.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-all duration-500 opacity-80"
+                    className={`w-full h-full group-hover:scale-105 transition-all duration-500 ${
+                      game.key === 'ludo' ? 'object-contain p-2 opacity-95' : 'object-cover opacity-80'
+                    }`}
                   />
                   <span className="absolute top-3 left-3 text-[10px] font-black uppercase tracking-wider bg-indigo-600 text-white px-2 py-0.5 rounded">
                     {game.badge}
