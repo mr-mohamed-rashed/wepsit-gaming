@@ -344,7 +344,7 @@ export function MythicSplashScreenIntro({
       {/* 1. Large Faint Swirling Portal Aura BEHIND the Logo */}
       <div
         className={`pointer-events-none absolute z-0 w-[340px] h-[340px] sm:w-[520px] sm:h-[520px] flex items-center justify-center transition-all duration-[1600ms] ease-out ${
-          showPortal ? 'scale-100 opacity-35' : 'scale-25 opacity-0'
+          showPortal ? 'scale-100 opacity-35' : 'scale-[0.25] opacity-0'
         }`}
       >
         <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_0deg,rgba(56,189,248,0.1),rgba(56,189,248,0.65),rgba(168,85,247,0.7),rgba(245,158,11,0.25),rgba(56,189,248,0.1))] blur-2xl animate-[spin_8s_linear_infinite]" />
@@ -352,7 +352,7 @@ export function MythicSplashScreenIntro({
       </div>
 
       {/* 60fps Stardust & Electric Lightning Canvas */}
-      <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full z-25" />
+      <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full z-[25]" />
 
       {/* Top Corner Mute / Unmute Toggle */}
       <button
