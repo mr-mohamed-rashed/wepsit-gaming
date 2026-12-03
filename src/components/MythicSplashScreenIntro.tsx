@@ -157,23 +157,27 @@ export function MythicSplashScreenIntro({
   const [imgFailed, setImgFailed] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const completedRef = useRef(false);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
   const audio = useSplashAudio(muted);
+  const audioRef = useRef(audio);
+  audioRef.current = audio;
 
   const triggerExit = useCallback(() => {
     if (completedRef.current) return;
     completedRef.current = true;
     setFadingOut(true);
     setTimeout(() => {
-      audio.cleanup();
-      onComplete();
+      audioRef.current.cleanup();
+      onCompleteRef.current();
     }, 520);
-  }, [audio, onComplete]);
+  }, []);
 
   useEffect(() => {
     const unlock = () => {
-      audio.ensureContext();
-      audio.playWhooshAndHum();
+      audioRef.current.ensureContext();
+      audioRef.current.playWhooshAndHum();
     };
     unlock();
     window.addEventListener('pointerdown', unlock, { once: true });
@@ -182,21 +186,21 @@ export function MythicSplashScreenIntro({
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
     };
-  }, [audio]);
+  }, []);
 
   useEffect(() => {
     const tPortal = setTimeout(() => {
       setStage('portal');
-      audio.playWhooshAndHum();
-    }, 100);
-    const tCrackle1 = setTimeout(() => audio.playCrackle('crackle1'), 800);
-    const tElements = setTimeout(() => setStage('elements'), 700);
+      audioRef.current.playWhooshAndHum();
+    }, 80);
+    const tElements = setTimeout(() => setStage('elements'), 450);
+    const tCrackle1 = setTimeout(() => audioRef.current.playCrackle('crackle1'), 650);
     const tTitle = setTimeout(() => {
       setStage('title');
-      audio.playEpicChime();
-    }, 1150);
-    const tCrackle2 = setTimeout(() => audio.playCrackle('crackle2'), 2350);
-    const tIdle = setTimeout(() => setStage('idle'), 3200);
+      audioRef.current.playEpicChime();
+    }, 800);
+    const tCrackle2 = setTimeout(() => audioRef.current.playCrackle('crackle2'), 2100);
+    const tIdle = setTimeout(() => setStage('idle'), 3000);
     const tEnd = setTimeout(() => triggerExit(), TOTAL_DURATION_MS);
 
     return () => {
@@ -208,7 +212,7 @@ export function MythicSplashScreenIntro({
       clearTimeout(tIdle);
       clearTimeout(tEnd);
     };
-  }, [audio, triggerExit]);
+  }, [triggerExit]);
 
   // 60fps Cosmic Stardust + Intense Electric Lightning Arcs around the Title & Portal
   useEffect(() => {
