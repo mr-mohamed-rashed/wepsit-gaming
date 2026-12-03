@@ -20,7 +20,7 @@ export default function Home() {
   useEffect(() => {
     const savedLang = localStorage.getItem('lang') as 'ar' | 'en';
     if (savedLang) setLang(savedLang);
-    if (!sessionStorage.getItem('mythic_splash_v2')) {
+    if (!sessionStorage.getItem('mythic_splash_v3')) {
       setShowSplash(true);
     }
   }, []);
@@ -127,7 +127,7 @@ export default function Home() {
         <MythicSplashScreenIntro
           lang={lang}
           onComplete={() => {
-            sessionStorage.setItem('mythic_splash_v2', '1');
+            sessionStorage.setItem('mythic_splash_v3', '1');
             setShowSplash(false);
           }}
         />

@@ -190,11 +190,11 @@ export function MythicSplashScreenIntro({
       audio.playWhooshAndHum();
     }, 100);
     const tCrackle1 = setTimeout(() => audio.playCrackle('crackle1'), 800);
-    const tElements = setTimeout(() => setStage('elements'), 950);
+    const tElements = setTimeout(() => setStage('elements'), 700);
     const tTitle = setTimeout(() => {
       setStage('title');
       audio.playEpicChime();
-    }, 1750);
+    }, 1150);
     const tCrackle2 = setTimeout(() => audio.playCrackle('crackle2'), 2350);
     const tIdle = setTimeout(() => setStage('idle'), 3200);
     const tEnd = setTimeout(() => triggerExit(), TOTAL_DURATION_MS);
@@ -373,8 +373,8 @@ export function MythicSplashScreenIntro({
       {/* Center Stage: Clear Foreground Logo + Floating Elements + Shimmer */}
       <div className="relative z-20 flex flex-col items-center justify-center px-4 w-full max-w-2xl text-center">
         <div
-          className={`relative flex items-center justify-center transition-all duration-[1100ms] ease-out ${
-            showTitle ? 'opacity-100 scale-100' : 'opacity-0 scale-110'
+          className={`relative flex items-center justify-center transition-all duration-[1200ms] ease-out ${
+            showTitle ? 'opacity-100 scale-100' : 'opacity-0 scale-75'
           }`}
         >
           {/* Floating Zero-Gravity Game Elements around the Artwork */}
@@ -412,28 +412,18 @@ export function MythicSplashScreenIntro({
           </span>
 
           {!imgFailed ? (
-            <div className="relative">
+            <div className="relative overflow-hidden">
               <img
-                src="/brand/mythic_portal_splash.jpg"
+                src="/brand/mythic_portal_splash.png"
                 alt="MYTHIC GAMES PORTAL"
                 onError={() => setImgFailed(true)}
-                className="w-[88vw] max-w-[500px] h-auto object-contain block mix-blend-screen"
-                style={{
-                  maskImage:
-                    'radial-gradient(ellipse 68% 64% at 50% 50%, black 38%, rgba(0,0,0,0.55) 56%, transparent 74%)',
-                  WebkitMaskImage:
-                    'radial-gradient(ellipse 68% 64% at 50% 50%, black 38%, rgba(0,0,0,0.55) 56%, transparent 74%)',
-                }}
+                className="w-[88vw] max-w-[500px] h-auto object-contain block drop-shadow-[0_0_32px_rgba(56,189,248,0.45)]"
               />
               {/* Electric Shimmer Sweep across Logo */}
               <div
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-cyan-300/20 to-transparent -translate-x-full mix-blend-screen"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-cyan-300/20 to-transparent -translate-x-full"
                 style={{
                   animation: showTitle ? 'splashShimmer 2.4s ease-in-out infinite' : undefined,
-                  maskImage:
-                    'radial-gradient(ellipse 64% 60% at 50% 50%, black 35%, transparent 70%)',
-                  WebkitMaskImage:
-                    'radial-gradient(ellipse 64% 60% at 50% 50%, black 35%, transparent 70%)',
                 }}
               />
             </div>
