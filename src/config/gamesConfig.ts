@@ -36,7 +36,7 @@ export const GAMES_CONFIG: GameConfig[] = [
     status: 'ready',
     badgeAr: 'طاولات القهوة 🎲',
     badgeEn: 'Cafe Tables 🎲',
-    image: '/mythical_ludo_card.png',
+    image: '/ludo_sparks_card.png',
     embedUrl: process.env.NEXT_PUBLIC_GAME_LUDO_URL || 'https://game-ludo-mgp.vercel.app',
   },
   {
