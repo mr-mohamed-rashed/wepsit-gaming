@@ -373,8 +373,8 @@ export function MythicSplashScreenIntro({
       {/* Center Stage: Clear Foreground Logo + Floating Elements + Shimmer */}
       <div className="relative z-20 flex flex-col items-center justify-center px-4 w-full max-w-2xl text-center">
         <div
-          className={`relative flex items-center justify-center transition-all duration-[1200ms] ease-out ${
-            showTitle ? 'opacity-100 scale-100' : showPortal ? 'opacity-85 scale-95' : 'opacity-0 scale-75'
+          className={`relative flex items-center justify-center transition-all duration-[1100ms] ease-out ${
+            showTitle ? 'opacity-100 scale-100' : 'opacity-0 scale-110'
           }`}
         >
           {/* Floating Zero-Gravity Game Elements around the Artwork */}
@@ -412,21 +412,29 @@ export function MythicSplashScreenIntro({
           </span>
 
           {!imgFailed ? (
-            <div className="relative overflow-hidden rounded-3xl">
+            <div className="relative">
               <img
                 src="/brand/mythic_portal_splash.jpg"
                 alt="MYTHIC GAMES PORTAL"
                 onError={() => setImgFailed(true)}
-                className="w-[88vw] max-w-[500px] h-auto object-contain block drop-shadow-[0_0_40px_rgba(56,189,248,0.4)]"
+                className="w-[88vw] max-w-[500px] h-auto object-contain block mix-blend-screen"
                 style={{
-                  maskImage: 'radial-gradient(circle at center, black 62%, transparent 98%)',
-                  WebkitMaskImage: 'radial-gradient(circle at center, black 62%, transparent 98%)',
+                  maskImage:
+                    'radial-gradient(ellipse 68% 64% at 50% 50%, black 38%, rgba(0,0,0,0.55) 56%, transparent 74%)',
+                  WebkitMaskImage:
+                    'radial-gradient(ellipse 68% 64% at 50% 50%, black 38%, rgba(0,0,0,0.55) 56%, transparent 74%)',
                 }}
               />
               {/* Electric Shimmer Sweep across Logo */}
               <div
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-cyan-300/25 to-transparent -translate-x-full"
-                style={{ animation: showTitle ? 'splashShimmer 2.4s ease-in-out infinite' : undefined }}
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-cyan-300/20 to-transparent -translate-x-full mix-blend-screen"
+                style={{
+                  animation: showTitle ? 'splashShimmer 2.4s ease-in-out infinite' : undefined,
+                  maskImage:
+                    'radial-gradient(ellipse 64% 60% at 50% 50%, black 35%, transparent 70%)',
+                  WebkitMaskImage:
+                    'radial-gradient(ellipse 64% 60% at 50% 50%, black 35%, transparent 70%)',
+                }}
               />
             </div>
           ) : (
