@@ -37,8 +37,8 @@ export interface GameCafeMeta {
 
 export const CAFE_GAMES_META: Record<CafeGameKey, GameCafeMeta> = {
   ludo: {
-    titleAr: '🎲 لودو الممالك (طاولات القهوة)',
-    titleEn: '🎲 Mythical Ludo Cafe',
+    titleAr: '🎲 لودو اسبارك (طاولات القهوة)',
+    titleEn: '🎲 Ludo Sparks Cafe',
     subtitleAr: 'طاولات اللودو الشعبية - ادخل كلاعب نرد أو استمتع بالفرجة والتشجيع على المايك 🎙️',
     subtitleEn: 'Ludo Cafe Tables - Join as a player or spectate from the voice chairs 🎙️',
     icon: '🎲',

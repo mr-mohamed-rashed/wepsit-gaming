@@ -29,8 +29,8 @@ export const GAMES_CONFIG: GameConfig[] = [
   {
     id: 'ludo-game',
     key: 'ludo',
-    titleAr: '🎲 لودو الممالك الأسطورية',
-    titleEn: '🎲 Ludo: Mythical Kingdoms',
+    titleAr: '🎲 لودو اسبارك (Ludo Sparks)',
+    titleEn: '🎲 Ludo Sparks',
     descAr: 'لعبة اللودو الكلاسيكية بتصميم فلكي أسطوري، رمي نرد ذكي، طاولات ومقاعد متفرجين صوتية.',
     descEn: 'Classic Mythical Ludo board with space themes, smart dice RNG, and voice spectator lounge.',
     status: 'ready',
