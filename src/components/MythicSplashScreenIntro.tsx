@@ -339,26 +339,20 @@ export function MythicSplashScreenIntro({
       }`}
     >
       {/* Cosmic Nebula Glows */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(59,130,246,0.28),rgba(139,92,246,0.14)_38%,transparent_72%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(59,130,246,0.22),rgba(139,92,246,0.12)_40%,transparent_75%)]" />
 
-      {/* Seamless Blended Artwork Backdrop */}
-      {!imgFailed && (
-        <img
-          src="/brand/mythic_portal_splash.jpg"
-          alt="MYTHIC GAMES PORTAL"
-          onError={() => setImgFailed(true)}
-          className={`pointer-events-none absolute w-[94vw] max-w-[540px] h-auto object-contain opacity-35 mix-blend-screen transition-all duration-[1500ms] ease-out ${
-            showPortal ? 'scale-100 opacity-35' : 'scale-50 opacity-0'
-          }`}
-          style={{
-            maskImage: 'radial-gradient(circle at center, black 45%, transparent 82%)',
-            WebkitMaskImage: 'radial-gradient(circle at center, black 45%, transparent 82%)',
-          }}
-        />
-      )}
+      {/* 1. Large Faint Swirling Portal Aura BEHIND the Logo */}
+      <div
+        className={`pointer-events-none absolute z-0 w-[340px] h-[340px] sm:w-[520px] sm:h-[520px] flex items-center justify-center transition-all duration-[1600ms] ease-out ${
+          showPortal ? 'scale-100 opacity-35' : 'scale-25 opacity-0'
+        }`}
+      >
+        <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_0deg,rgba(56,189,248,0.1),rgba(56,189,248,0.65),rgba(168,85,247,0.7),rgba(245,158,11,0.25),rgba(56,189,248,0.1))] blur-2xl animate-[spin_8s_linear_infinite]" />
+        <div className="absolute inset-10 rounded-full bg-[radial-gradient(circle_at_center,rgba(56,189,248,0.45)_0%,rgba(109,40,217,0.3)_50%,transparent_75%)] blur-xl animate-pulse" />
+      </div>
 
       {/* 60fps Stardust & Electric Lightning Canvas */}
-      <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full z-10" />
+      <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full z-25" />
 
       {/* Top Corner Mute / Unmute Toggle */}
       <button
@@ -376,23 +370,16 @@ export function MythicSplashScreenIntro({
         </span>
       </button>
 
-      {/* Center Stage: Swirling Vortex + Floating Elements + Electric Title */}
+      {/* Center Stage: Clear Foreground Logo + Floating Elements + Shimmer */}
       <div className="relative z-20 flex flex-col items-center justify-center px-4 w-full max-w-2xl text-center">
-        {/* 1. Swirling Energy Portal + Floating Game Pieces */}
         <div
-          className={`relative w-32 h-32 sm:w-40 sm:h-40 flex items-center justify-center mb-3 transition-all duration-[1300ms] ease-out ${
-            showPortal ? 'scale-100 opacity-100' : 'scale-0 opacity-0'
+          className={`relative flex items-center justify-center transition-all duration-[1200ms] ease-out ${
+            showTitle ? 'opacity-100 scale-100' : showPortal ? 'opacity-85 scale-95' : 'opacity-0 scale-75'
           }`}
         >
-          {/* Outer Golden Ornamental Ring */}
-          <div className="absolute inset-0 rounded-full border-2 border-amber-400/70 shadow-[0_0_35px_rgba(245,158,11,0.45)]" />
-          {/* Swirling Cyan-Purple Vortex */}
-          <div className="absolute inset-2 rounded-full bg-[conic-gradient(from_0deg,#38bdf8,#818cf8,#c084fc,#38bdf8)] blur-[2px] opacity-90 animate-[spin_4s_linear_infinite]" />
-          <div className="absolute inset-4 rounded-full bg-[radial-gradient(circle_at_center,#e0f2fe_0%,#38bdf8_30%,#6d28d9_68%,#070913_100%)] animate-pulse shadow-[0_0_45px_rgba(56,189,248,0.85)]" />
-
-          {/* Floating Zero-Gravity Game Elements */}
+          {/* Floating Zero-Gravity Game Elements around the Artwork */}
           <span
-            className={`absolute -top-3 -left-4 text-2xl sm:text-3xl drop-shadow-[0_0_12px_rgba(56,189,248,0.9)] transition-all duration-1000 ${
+            className={`pointer-events-none absolute -top-2 -left-2 sm:-left-6 z-30 text-2xl sm:text-3xl drop-shadow-[0_0_12px_rgba(56,189,248,0.9)] transition-all duration-1000 ${
               showElements ? 'opacity-100 scale-100' : 'opacity-0 scale-0'
             }`}
             style={{ animation: showElements ? 'splashFloatA 3.4s ease-in-out infinite' : undefined }}
@@ -400,7 +387,7 @@ export function MythicSplashScreenIntro({
             🎲
           </span>
           <span
-            className={`absolute -top-3 -right-4 text-2xl sm:text-3xl drop-shadow-[0_0_12px_rgba(192,132,252,0.9)] transition-all duration-1000 delay-150 ${
+            className={`pointer-events-none absolute -top-2 -right-2 sm:-right-6 z-30 text-2xl sm:text-3xl drop-shadow-[0_0_12px_rgba(192,132,252,0.9)] transition-all duration-1000 delay-150 ${
               showElements ? 'opacity-100 scale-100' : 'opacity-0 scale-0'
             }`}
             style={{ animation: showElements ? 'splashFloatB 3.9s ease-in-out infinite' : undefined }}
@@ -408,7 +395,7 @@ export function MythicSplashScreenIntro({
             ♠️
           </span>
           <span
-            className={`absolute -bottom-2 -left-4 text-2xl sm:text-3xl drop-shadow-[0_0_12px_rgba(168,85,247,0.9)] transition-all duration-1000 delay-200 ${
+            className={`pointer-events-none absolute bottom-2 -left-2 sm:-left-6 z-30 text-2xl sm:text-3xl drop-shadow-[0_0_12px_rgba(168,85,247,0.9)] transition-all duration-1000 delay-200 ${
               showElements ? 'opacity-100 scale-100' : 'opacity-0 scale-0'
             }`}
             style={{ animation: showElements ? 'splashFloatB 3.6s ease-in-out infinite' : undefined }}
@@ -416,48 +403,48 @@ export function MythicSplashScreenIntro({
             🎯
           </span>
           <span
-            className={`absolute -bottom-2 -right-4 text-2xl sm:text-3xl drop-shadow-[0_0_12px_rgba(56,189,248,0.9)] transition-all duration-1000 delay-300 ${
+            className={`pointer-events-none absolute bottom-2 -right-2 sm:-right-6 z-30 text-2xl sm:text-3xl drop-shadow-[0_0_12px_rgba(56,189,248,0.9)] transition-all duration-1000 delay-300 ${
               showElements ? 'opacity-100 scale-100' : 'opacity-0 scale-0'
             }`}
             style={{ animation: showElements ? 'splashFloatA 4.1s ease-in-out infinite' : undefined }}
           >
             ♟️
           </span>
-        </div>
 
-        {/* 2. Electric Typography & Golden Ornamental Frame */}
-        <div
-          className={`relative px-6 py-4 rounded-3xl border border-amber-400/45 bg-[#070913]/55 backdrop-blur-sm shadow-[0_0_50px_rgba(56,189,248,0.28)] overflow-hidden transition-all duration-[1100ms] ease-out ${
-            showTitle ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-125 translate-y-4'
-          }`}
-        >
-          {/* Electric Shimmer Sweep across Title */}
-          <div
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-cyan-300/25 to-transparent -translate-x-full"
-            style={{ animation: showTitle ? 'splashShimmer 2.4s ease-in-out infinite' : undefined }}
-          />
-
-          <h1
-            className="text-4xl sm:text-6xl font-black tracking-wider bg-gradient-to-b from-cyan-200 via-sky-400 to-amber-300 bg-clip-text text-transparent"
-            style={{
-              filter: 'drop-shadow(0 0 18px rgba(56, 189, 248, 0.85)) drop-shadow(0 0 6px rgba(245, 158, 11, 0.7))',
-              animation: showTitle ? 'electricFlicker 2.2s infinite' : undefined,
-            }}
-          >
-            MYTHIC
-          </h1>
-          <div
-            className="text-2xl sm:text-4xl font-black tracking-[0.18em] text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-indigo-400 to-purple-400 -mt-1"
-            style={{
-              WebkitTextStroke: '1px rgba(125, 211, 252, 0.85)',
-              filter: 'drop-shadow(0 0 14px rgba(168, 85, 247, 0.9))',
-            }}
-          >
-            GAMES
-          </div>
-          <div className="text-sm sm:text-lg font-extrabold tracking-[0.42em] text-white mt-1 drop-shadow-[0_0_10px_rgba(255,255,255,0.65)]">
-            PORTAL
-          </div>
+          {!imgFailed ? (
+            <div className="relative overflow-hidden rounded-3xl">
+              <img
+                src="/brand/mythic_portal_splash.jpg"
+                alt="MYTHIC GAMES PORTAL"
+                onError={() => setImgFailed(true)}
+                className="w-[88vw] max-w-[500px] h-auto object-contain block drop-shadow-[0_0_40px_rgba(56,189,248,0.4)]"
+                style={{
+                  maskImage: 'radial-gradient(circle at center, black 62%, transparent 98%)',
+                  WebkitMaskImage: 'radial-gradient(circle at center, black 62%, transparent 98%)',
+                }}
+              />
+              {/* Electric Shimmer Sweep across Logo */}
+              <div
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-cyan-300/25 to-transparent -translate-x-full"
+                style={{ animation: showTitle ? 'splashShimmer 2.4s ease-in-out infinite' : undefined }}
+              />
+            </div>
+          ) : (
+            <div className="relative px-6 py-4 rounded-3xl border border-amber-400/45 bg-[#070913]/65 backdrop-blur-sm shadow-[0_0_50px_rgba(56,189,248,0.28)] overflow-hidden">
+              <h1
+                className="text-4xl sm:text-6xl font-black tracking-wider bg-gradient-to-b from-cyan-200 via-sky-400 to-amber-300 bg-clip-text text-transparent"
+                style={{ animation: showTitle ? 'electricFlicker 2.2s infinite' : undefined }}
+              >
+                MYTHIC
+              </h1>
+              <div className="text-2xl sm:text-4xl font-black tracking-[0.18em] text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-indigo-400 to-purple-400 -mt-1">
+                GAMES
+              </div>
+              <div className="text-sm sm:text-lg font-extrabold tracking-[0.42em] text-white mt-1">
+                PORTAL
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Subtitle & Progress Bar */}
