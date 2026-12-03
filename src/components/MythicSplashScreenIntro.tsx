@@ -338,6 +338,7 @@ export function MythicSplashScreenIntro({
 
   return (
     <div
+      dir="ltr"
       className={`fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-[#070913] select-none transition-opacity duration-500 ${
         fadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
@@ -374,16 +375,16 @@ export function MythicSplashScreenIntro({
         </span>
       </button>
 
-      {/* Center Stage: Clear Foreground Logo + Floating Elements + Shimmer */}
-      <div className="relative z-20 flex flex-col items-center justify-center px-4 w-full max-w-2xl text-center">
+      {/* Center Stage: Perfectly Centered Logo (Full-Width on Mobile) */}
+      <div className="relative z-20 flex flex-col items-center justify-center w-full px-1 sm:px-4 max-w-2xl mx-auto text-center">
         <div
-          className={`relative flex items-center justify-center transition-all duration-[1200ms] ease-out ${
+          className={`relative w-full flex items-center justify-center transition-all duration-[1200ms] ease-out ${
             showTitle ? 'opacity-100 scale-100' : 'opacity-0 scale-75'
           }`}
         >
-          {/* Floating Zero-Gravity Game Elements around the Artwork */}
+          {/* Floating Zero-Gravity Game Elements */}
           <span
-            className={`pointer-events-none absolute -top-2 -left-2 sm:-left-6 z-30 text-2xl sm:text-3xl drop-shadow-[0_0_12px_rgba(56,189,248,0.9)] transition-all duration-1000 ${
+            className={`pointer-events-none absolute top-2 left-3 sm:left-8 z-30 text-2xl sm:text-3xl drop-shadow-[0_0_12px_rgba(56,189,248,0.9)] transition-all duration-1000 ${
               showElements ? 'opacity-100 scale-100' : 'opacity-0 scale-0'
             }`}
             style={{ animation: showElements ? 'splashFloatA 3.4s ease-in-out infinite' : undefined }}
@@ -391,7 +392,7 @@ export function MythicSplashScreenIntro({
             🎲
           </span>
           <span
-            className={`pointer-events-none absolute -top-2 -right-2 sm:-right-6 z-30 text-2xl sm:text-3xl drop-shadow-[0_0_12px_rgba(192,132,252,0.9)] transition-all duration-1000 delay-150 ${
+            className={`pointer-events-none absolute top-2 right-3 sm:right-8 z-30 text-2xl sm:text-3xl drop-shadow-[0_0_12px_rgba(192,132,252,0.9)] transition-all duration-1000 delay-150 ${
               showElements ? 'opacity-100 scale-100' : 'opacity-0 scale-0'
             }`}
             style={{ animation: showElements ? 'splashFloatB 3.9s ease-in-out infinite' : undefined }}
@@ -399,7 +400,7 @@ export function MythicSplashScreenIntro({
             ♠️
           </span>
           <span
-            className={`pointer-events-none absolute bottom-2 -left-2 sm:-left-6 z-30 text-2xl sm:text-3xl drop-shadow-[0_0_12px_rgba(168,85,247,0.9)] transition-all duration-1000 delay-200 ${
+            className={`pointer-events-none absolute bottom-2 left-3 sm:left-8 z-30 text-2xl sm:text-3xl drop-shadow-[0_0_12px_rgba(168,85,247,0.9)] transition-all duration-1000 delay-200 ${
               showElements ? 'opacity-100 scale-100' : 'opacity-0 scale-0'
             }`}
             style={{ animation: showElements ? 'splashFloatB 3.6s ease-in-out infinite' : undefined }}
@@ -407,7 +408,7 @@ export function MythicSplashScreenIntro({
             🎯
           </span>
           <span
-            className={`pointer-events-none absolute bottom-2 -right-2 sm:-right-6 z-30 text-2xl sm:text-3xl drop-shadow-[0_0_12px_rgba(56,189,248,0.9)] transition-all duration-1000 delay-300 ${
+            className={`pointer-events-none absolute bottom-2 right-3 sm:right-8 z-30 text-2xl sm:text-3xl drop-shadow-[0_0_12px_rgba(56,189,248,0.9)] transition-all duration-1000 delay-300 ${
               showElements ? 'opacity-100 scale-100' : 'opacity-0 scale-0'
             }`}
             style={{ animation: showElements ? 'splashFloatA 4.1s ease-in-out infinite' : undefined }}
@@ -416,21 +417,12 @@ export function MythicSplashScreenIntro({
           </span>
 
           {!imgFailed ? (
-            <div className="relative overflow-hidden">
-              <img
-                src="/brand/mythic_portal_splash.png"
-                alt="MYTHIC GAMES PORTAL"
-                onError={() => setImgFailed(true)}
-                className="w-[88vw] max-w-[500px] h-auto object-contain block drop-shadow-[0_0_32px_rgba(56,189,248,0.45)]"
-              />
-              {/* Electric Shimmer Sweep across Logo */}
-              <div
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-cyan-300/20 to-transparent -translate-x-full"
-                style={{
-                  animation: showTitle ? 'splashShimmer 2.4s ease-in-out infinite' : undefined,
-                }}
-              />
-            </div>
+            <img
+              src="/brand/mythic_portal_splash.png"
+              alt="MYTHIC GAMES PORTAL"
+              onError={() => setImgFailed(true)}
+              className="w-[96vw] sm:w-[88vw] max-w-[540px] h-auto mx-auto object-contain block drop-shadow-[0_0_32px_rgba(56,189,248,0.45)]"
+            />
           ) : (
             <div className="relative px-6 py-4 rounded-3xl border border-amber-400/45 bg-[#070913]/65 backdrop-blur-sm shadow-[0_0_50px_rgba(56,189,248,0.28)] overflow-hidden">
               <h1
