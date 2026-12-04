@@ -57,6 +57,7 @@ export default function CafeRoomModal({
   lang = 'ar',
 }: CafeRoomModalProps) {
   const meta = CAFE_GAMES_META[gameKey] || CAFE_GAMES_META.ludo;
+  const [viewMode, setViewMode] = useState<'home' | 'rooms'>('home');
   const [tab, setTab] = useState<'create' | 'browse'>(meta.activeTables && meta.activeTables.length > 0 ? 'browse' : 'create');
   const [role, setRole] = useState<'player' | 'spectator'>('player');
   const [playerCount, setPlayerCount] = useState<number>(meta.defaultPlayers);
@@ -529,88 +530,112 @@ export default function CafeRoomModal({
             </div>
           </div>
         ) : (
-          /* Normal Configuration & Tabs */
-          <div className="p-3.5 sm:p-5 overflow-y-auto space-y-4 flex-1">
+          /* Normal Configuration: 3-Card Clean Home OR Rooms View */
+          <div className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1">
+            {viewMode === 'home' ? (
+              <div className="py-4 sm:py-6 flex flex-col justify-center">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  {/* Card 1: Random Online Match (Cyan/Blue Neon) */}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      startEntryFlow({
+                        roomId: `random-${gameKey}-${Math.floor(Date.now() / 60000)}`,
+                        gameKey,
+                        roomName: lang === 'ar' ? `تحدي عشوائي — ${meta.titleAr}` : `Random Match — ${meta.titleEn}`,
+                        role: 'player',
+                        playerCount: meta.defaultPlayers,
+                        entryFee: 50,
+                        prizeAmount: 50 * (meta.defaultPlayers === 2 ? 1.9 : 3.8),
+                        subType: 'random_match',
+                        hostId: profile.id,
+                        hostName: profile.username,
+                        hostAvatar: getPlayerAvatar(profile.username, profile.avatar_url),
+                      })
+                    }
+                    className="group relative min-h-[170px] sm:min-h-[190px] rounded-2xl p-5 bg-gradient-to-b from-[#0d1f52] via-[#091538] to-[#060b1f] border-2 border-cyan-400/80 shadow-[0_0_28px_rgba(34,211,238,0.3)] hover:shadow-[0_0_40px_rgba(34,211,238,0.55)] hover:-translate-y-1 transition-all duration-300 flex flex-col items-center justify-center text-center gap-3 overflow-hidden cursor-pointer active:scale-[0.98]"
+                  >
+                    <div className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 w-36 h-20 rounded-full bg-cyan-400/35 blur-2xl group-hover:bg-cyan-300/50 transition-all" />
+                    <div className="relative z-10 text-4xl sm:text-5xl drop-shadow-[0_0_18px_rgba(34,211,238,0.9)] group-hover:scale-110 transition-transform">
+                      ⚡
+                    </div>
+                    <div className="relative z-10 space-y-1">
+                      <div className="text-base sm:text-lg font-black text-white">
+                        {lang === 'ar' ? '⚡ لعب عشوائي الآن' : '⚡ Quick Random Match'}
+                      </div>
+                      <div className="text-xs text-cyan-200/85 font-semibold">
+                        {lang === 'ar' ? 'ضد لاعب أونلاين (50 🪙)' : 'Vs online player (50 🪙)'}
+                      </div>
+                    </div>
+                  </button>
 
-            {/* Quick Play Modes Bar: Random Online + Local Same-Device + Create Room */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <button
-                type="button"
-                onClick={() =>
-                  startEntryFlow({
-                    roomId: `random-${gameKey}-${Math.floor(Date.now() / 60000)}`,
-                    gameKey,
-                    roomName: lang === 'ar' ? `تحدي عشوائي — ${meta.titleAr}` : `Random Match — ${meta.titleEn}`,
-                    role: 'player',
-                    playerCount: meta.defaultPlayers,
-                    entryFee: 50,
-                    prizeAmount: 50 * (meta.defaultPlayers === 2 ? 1.9 : 3.8),
-                    subType: 'random_match',
-                    hostId: profile.id,
-                    hostName: profile.username,
-                    hostAvatar: getPlayerAvatar(profile.username, profile.avatar_url),
-                  })
-                }
-                className="p-3 rounded-2xl bg-gradient-to-r from-cyan-600/30 to-blue-600/30 hover:from-cyan-500/40 hover:to-blue-500/40 border border-cyan-400/50 text-right flex items-center justify-between gap-2 transition-all cursor-pointer active:scale-[0.98]"
-              >
-                <div>
-                  <div className="text-xs sm:text-sm font-black text-cyan-200">
-                    ⚡ {lang === 'ar' ? 'لعب عشوائي الآن' : 'Quick Random Match'}
-                  </div>
-                  <div className="text-[10px] text-slate-300">
-                    {lang === 'ar' ? 'ضد لاعب أونلاين (50 🪙)' : 'Vs online player (50 🪙)'}
-                  </div>
-                </div>
-                <span className="text-xl">⚡</span>
-              </button>
+                  {/* Card 2: Local Same-Device Play (Emerald Neon) */}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onStartGame({
+                        roomId: `local-${gameKey}-${Date.now()}`,
+                        gameKey,
+                        roomName: lang === 'ar' ? 'لعب محلي (نفس الجهاز)' : 'Local Pass & Play',
+                        role: 'player',
+                        playerCount: meta.defaultPlayers,
+                        entryFee: 0,
+                        prizeAmount: 0,
+                        subType: 'local_pass_play',
+                        isHost: true,
+                        hostId: profile.id,
+                        hostName: profile.username,
+                        hostAvatar: getPlayerAvatar(profile.username, profile.avatar_url),
+                      })
+                    }
+                    className="group relative min-h-[170px] sm:min-h-[190px] rounded-2xl p-5 bg-gradient-to-b from-[#073f2d] via-[#05291d] to-[#031811] border-2 border-emerald-400/80 shadow-[0_0_28px_rgba(52,211,153,0.3)] hover:shadow-[0_0_40px_rgba(52,211,153,0.55)] hover:-translate-y-1 transition-all duration-300 flex flex-col items-center justify-center text-center gap-3 overflow-hidden cursor-pointer active:scale-[0.98]"
+                  >
+                    <div className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 w-36 h-20 rounded-full bg-emerald-400/35 blur-2xl group-hover:bg-emerald-300/50 transition-all" />
+                    <div className="relative z-10 text-4xl sm:text-5xl drop-shadow-[0_0_18px_rgba(52,211,153,0.9)] group-hover:scale-110 transition-transform">
+                      📱
+                    </div>
+                    <div className="relative z-10 space-y-1">
+                      <div className="text-base sm:text-lg font-black text-white">
+                        {lang === 'ar' ? '📱 لعب على نفس الجهاز' : '📱 Local Same Device'}
+                      </div>
+                      <div className="text-xs text-emerald-200/85 font-semibold">
+                        {lang === 'ar' ? 'أنت وأصحابك مجاناً' : 'Pass & Play (Free)'}
+                      </div>
+                    </div>
+                  </button>
 
-              <button
-                type="button"
-                onClick={() =>
-                  onStartGame({
-                    roomId: `local-${gameKey}-${Date.now()}`,
-                    gameKey,
-                    roomName: lang === 'ar' ? 'لعب محلي (نفس الجهاز)' : 'Local Pass & Play',
-                    role: 'player',
-                    playerCount: meta.defaultPlayers,
-                    entryFee: 0,
-                    prizeAmount: 0,
-                    subType: 'local_pass_play',
-                    isHost: true,
-                    hostId: profile.id,
-                    hostName: profile.username,
-                    hostAvatar: getPlayerAvatar(profile.username, profile.avatar_url),
-                  })
-                }
-                className="p-3 rounded-2xl bg-gradient-to-r from-emerald-600/25 to-teal-600/25 hover:from-emerald-500/35 hover:to-teal-500/35 border border-emerald-400/45 text-right flex items-center justify-between gap-2 transition-all cursor-pointer active:scale-[0.98]"
-              >
-                <div>
-                  <div className="text-xs sm:text-sm font-black text-emerald-200">
-                    📱 {lang === 'ar' ? 'لعب على نفس الجهاز' : 'Local Same Device'}
-                  </div>
-                  <div className="text-[10px] text-slate-300">
-                    {lang === 'ar' ? 'أنت وأصحابك مجاناً' : 'Pass & Play (Free)'}
-                  </div>
+                  {/* Card 3: Rooms & Create Room (Gold/Amber Neon) */}
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('rooms')}
+                    className="group relative min-h-[170px] sm:min-h-[190px] rounded-2xl p-5 bg-gradient-to-b from-[#4a350b] via-[#2f2106] to-[#191103] border-2 border-amber-400/85 shadow-[0_0_28px_rgba(251,191,36,0.3)] hover:shadow-[0_0_40px_rgba(251,191,36,0.55)] hover:-translate-y-1 transition-all duration-300 flex flex-col items-center justify-center text-center gap-3 overflow-hidden cursor-pointer active:scale-[0.98]"
+                  >
+                    <div className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 w-36 h-20 rounded-full bg-amber-400/35 blur-2xl group-hover:bg-amber-300/50 transition-all" />
+                    <div className="relative z-10 text-4xl sm:text-5xl drop-shadow-[0_0_18px_rgba(251,191,36,0.9)] group-hover:scale-110 transition-transform">
+                      👑
+                    </div>
+                    <div className="relative z-10 space-y-1">
+                      <div className="text-base sm:text-lg font-black text-white">
+                        {lang === 'ar' ? '👑 الغرف وإنشاء غرفة' : '👑 Rooms & Create Room'}
+                      </div>
+                      <div className="text-xs text-amber-200/85 font-semibold">
+                        {lang === 'ar' ? 'ادعُ أصدقاءك أو استقبل لاعبين' : 'Invite friends or host'}
+                      </div>
+                    </div>
+                  </button>
                 </div>
-                <span className="text-xl">📱</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setTab('create')}
-                className="p-3 rounded-2xl bg-gradient-to-r from-amber-500/25 to-orange-600/25 hover:from-amber-500/35 hover:to-orange-500/35 border border-amber-400/50 text-right flex items-center justify-between gap-2 transition-all cursor-pointer active:scale-[0.98]"
-              >
-                <div>
-                  <div className="text-xs sm:text-sm font-black text-amber-200">
-                    👑 {lang === 'ar' ? 'إنشاء غرفة سريعة' : 'Create Quick Room'}
-                  </div>
-                  <div className="text-[10px] text-slate-300">
-                    {lang === 'ar' ? 'ادعُ أصدقاءك أو استقبل لاعبين' : 'Invite friends or host'}
-                  </div>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('home')}
+                    className="px-3.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs font-black text-slate-200 cursor-pointer transition flex items-center gap-1.5"
+                  >
+                    <span>{lang === 'ar' ? '→ رجوع للخيارات الرئيسية' : '← Back to Modes'}</span>
+                  </button>
                 </div>
-                <span className="text-xl">👑</span>
-              </button>
-            </div>
 
             {/* Main Tabs: Active Live Rooms vs Create Room */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
@@ -1109,6 +1134,8 @@ export default function CafeRoomModal({
                   })}
                 </div>
               </div>
+            )}
+              </>
             )}
 
           </div>
