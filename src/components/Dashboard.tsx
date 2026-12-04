@@ -742,6 +742,32 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
         }
       }
 
+      if (data.type === 'SHARE_INVITE') {
+        const portalOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+        const inviteUrl = data.roomId
+          ? `${portalOrigin}/?joinRoom=${encodeURIComponent(data.roomId)}&game=${encodeURIComponent(data.gameKey || 'ludo')}`
+          : (data.url || portalOrigin);
+        const shareText = data.text || (lang === 'ar' ? '🎮 تعال العب معايا على MYTHIC GAMES PORTAL!' : '🎮 Join my game!');
+        if (typeof navigator !== 'undefined' && navigator.share) {
+          try {
+            await navigator.share({
+              title: data.title || 'MYTHIC GAMES PORTAL',
+              text: shareText,
+              url: inviteUrl,
+            });
+            return;
+          } catch {
+            // Cancelled or unsupported -> fallback below
+          }
+        }
+        try {
+          await navigator.clipboard.writeText(`${shareText}\n${inviteUrl}`);
+          addToast(lang === 'ar' ? '✅ تم نسخ رابط الدعوة! يمكنك إرساله في واتساب أو ماسنجر' : '✅ Invite link copied!', 'success');
+        } catch {
+          window.open(`https://wa.me/?text=${encodeURIComponent(`${shareText}\n${inviteUrl}`)}`, '_blank');
+        }
+      }
+
       if (data.type === 'UNLOCK_ITEM' || data.type === 'EQUIP_ITEM') {
         const res = await unlockAndEquipGameItem(
           profile.id,
@@ -1679,6 +1705,7 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
               <div className="flex-1 bg-transparent overflow-hidden h-full shadow-inner relative z-10 w-full no-pull-refresh overscroll-none">
                 <iframe
                   src={activeIframeSrc}
+                  allow="web-share; clipboard-write; microphone; autoplay"
                   className="w-full h-full border-none"
                   title="Game Iframe Inside Modal"
                 />
