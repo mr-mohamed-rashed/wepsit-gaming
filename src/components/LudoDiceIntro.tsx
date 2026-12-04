@@ -59,11 +59,11 @@ export function LudoDiceIntro({ onComplete, lang, isMuted }: CinematicIntroProps
       } catch {}
     }
 
-    const fadeTimer = setTimeout(() => setIsFadingOut(true), 2300);
-    const doneTimer = setTimeout(() => onComplete(), 2650);
+    const fadeTimer = setTimeout(() => setIsFadingOut(true), 4150);
+    const doneTimer = setTimeout(() => onComplete(), 4500);
     const start = Date.now();
     const pInterval = setInterval(() => {
-      setProgress(Math.min(100, ((Date.now() - start) / 2650) * 100));
+      setProgress(Math.min(100, ((Date.now() - start) / 4500) * 100));
     }, 40);
 
     return () => {
@@ -122,7 +122,7 @@ export function LudoDiceIntro({ onComplete, lang, isMuted }: CinematicIntroProps
             className="w-24 h-24 sm:w-28 sm:h-28 relative"
             style={{
               transformStyle: 'preserve-3d',
-              animation: 'black-dice-spin 1.7s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+              animation: 'black-dice-spin 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards',
             }}
           >
             {/* Front (6) */}
@@ -189,6 +189,24 @@ export function LudoDiceIntro({ onComplete, lang, isMuted }: CinematicIntroProps
           <p className="text-xs sm:text-sm font-bold text-slate-300">
             {lang === 'ar' ? '🎲 عالم التحدي والإثارة — جهّز طاولتك!' : '🎲 Roll the Black Crystal Die & Conquer!'}
           </p>
+        </div>
+
+        {/* Luxury Golden/Crystal Loading Bar */}
+        <div className="w-64 sm:w-80 space-y-1.5 pt-1">
+          <div className="flex items-center justify-between text-[10px] sm:text-xs font-black px-1">
+            <span className="text-amber-200/90">
+              {lang === 'ar' ? 'جاري تجهيز الطاولة...' : 'Preparing Table...'}
+            </span>
+            <span className="text-amber-400 font-mono">{Math.round(progress)}%</span>
+          </div>
+          <div className="w-full h-3 rounded-full bg-slate-900/90 border border-amber-400/45 p-0.5 shadow-[0_0_18px_rgba(251,191,36,0.22)] overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-amber-600 via-yellow-300 to-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.85)] transition-all duration-75 ease-linear relative"
+              style={{ width: `${progress}%` }}
+            >
+              <div className="absolute right-0 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-white shadow-[0_0_8px_#fff]" />
+            </div>
+          </div>
         </div>
       </div>
     </div>
