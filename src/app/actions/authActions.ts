@@ -1,5 +1,5 @@
 import { isRealSupabaseConfigured, supabaseClient, Profile } from '@/lib/supabase';
-import { getProfile, saveMockDb, getActiveUserId, setActiveUserId, clearActiveUserId } from '@/lib/supabaseServer';
+import { getProfile, updateProfile, saveMockDb, getActiveUserId, setActiveUserId, clearActiveUserId } from '@/lib/supabaseServer';
 import { getPlayerAvatar } from '@/lib/avatars';
 
 export interface AuthResponse {
@@ -202,5 +202,42 @@ export async function logoutCurrentUser(): Promise<{ success: boolean; message: 
     return { success: true, message: 'تم تسجيل الخروج بنجاح.' };
   } catch (err: any) {
     return { success: false, message: err.message || 'حدث خطأ أثناء تسجيل الخروج.' };
+  }
+}
+
+/**
+ * Updates the logged-in user's display name and avatar URL in Supabase (and mock DB).
+ */
+export async function updateUserProfileInfo(
+  userId: string,
+  username: string,
+  avatarUrl: string
+): Promise<AuthResponse> {
+  try {
+    const cleanName = username.trim().slice(0, 30);
+    if (cleanName.length < 2) {
+      return { success: false, message: 'الاسم يجب أن يكون حرفين على الأقل.' };
+    }
+
+    const current = await getProfile(userId);
+    const updated: Profile = {
+      ...current,
+      username: cleanName,
+      avatar_url: avatarUrl || current.avatar_url,
+    };
+
+    await updateProfile(updated);
+
+    return {
+      success: true,
+      message: '✅ تم تحديث اسمك وصورتك بنجاح!',
+      userId,
+      profile: updated,
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      message: err.message || 'حدث خطأ أثناء حفظ البيانات.',
+    };
   }
 }

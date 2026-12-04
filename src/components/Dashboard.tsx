@@ -15,6 +15,7 @@ import CafeRoomModal, { CafeGameKey, CafeRoomConfig } from './CafeRoomModal';
 import QuickMatchModal, { QuickMatchGameKey, QuickMatchConfig } from './QuickMatchModal';
 import { LudoDiceIntro } from './LudoDiceIntro';
 import { DominoSplashIntro } from './DominoSplashIntro';
+import { ProfileEditModal } from './ProfileEditModal';
 import { GAMES_CONFIG } from '@/config/gamesConfig';
 import { getPlayerAvatar } from '@/lib/avatars';
 
@@ -63,6 +64,7 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
   const [showCafeRoomModal, setShowCafeRoomModal] = useState(false);
   const [showLudoIntro, setShowLudoIntro] = useState(false);
   const [showDominoIntro, setShowDominoIntro] = useState(false);
+  const [showProfileModal, setShowProfileModal] = useState(false);
   const [selectedCafeGameKey, setSelectedCafeGameKey] = useState<CafeGameKey>('ludo');
   const [cafeRoomConfig, setCafeRoomConfig] = useState<CafeRoomConfig | null>(null);
   const [showQuickMatchModal, setShowQuickMatchModal] = useState(false);
@@ -1011,10 +1013,28 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
             </span>
           </div>
 
-          <div className="flex items-center gap-3 md:gap-6">
+          <div className="flex items-center gap-2 sm:gap-4">
+            {/* User Profile Pill (Click to Edit Name & Avatar) */}
+            <button
+              type="button"
+              onClick={() => setShowProfileModal(true)}
+              className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-indigo-500/40 hover:border-amber-400/70 transition-all cursor-pointer shadow-md"
+              title={lang === 'ar' ? 'تعديل الاسم وصورة البروفايل' : 'Edit Profile'}
+            >
+              <img
+                src={getPlayerAvatar(profile.username, profile.avatar_url)}
+                alt={profile.username}
+                className="w-8 h-8 rounded-full object-cover border border-amber-400/70 shrink-0"
+              />
+              <span className="text-xs font-extrabold text-white max-w-[95px] sm:max-w-[140px] truncate">
+                {profile.username}
+              </span>
+              <span className="text-[10px] text-amber-300">✏️</span>
+            </button>
+
             <button
               onClick={handleInstallApp}
-              className="text-xs font-bold text-amber-300 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 shadow-[0_0_15px_rgba(245,158,11,0.2)] cursor-pointer"
+              className="text-xs font-bold text-amber-300 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 px-2.5 sm:px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 shadow-[0_0_15px_rgba(245,158,11,0.2)] cursor-pointer"
               title={lang === 'ar' ? 'تثبيت المنصة كتطبيق على هاتفك' : 'Install App'}
             >
               <span>📲</span>
@@ -1025,7 +1045,7 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
 
             <button
               onClick={handleLogout}
-              className="text-xs font-bold text-rose-400 hover:text-rose-300 transition-all cursor-pointer bg-rose-950/20 hover:bg-rose-950/40 px-3 py-1.5 rounded-lg border border-rose-900/30"
+              className="text-xs font-bold text-rose-400 hover:text-rose-300 transition-all cursor-pointer bg-rose-950/20 hover:bg-rose-950/40 px-2.5 sm:px-3 py-1.5 rounded-lg border border-rose-900/30"
             >
               {t.logout}
             </button>
@@ -1750,6 +1770,15 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
           onClose={() => setShowQuickMatchModal(false)}
           onStartMatch={handleStartQuickMatch}
           addToast={addToast}
+        />
+      )}
+      {showProfileModal && (
+        <ProfileEditModal
+          profile={profile}
+          onClose={() => setShowProfileModal(false)}
+          onSaved={(updated) => onUpdate(updated, dailyQuest)}
+          addToast={addToast}
+          lang={lang}
         />
       )}
     </div>
