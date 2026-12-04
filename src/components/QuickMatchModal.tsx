@@ -403,6 +403,26 @@ export default function QuickMatchModal({
                 >
                   📋 {lang === 'ar' ? 'نسخ' : 'Copy'}
                 </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const url = typeof window !== 'undefined' ? window.location.origin : '';
+                    const text = lang === 'ar'
+                      ? `🎮 تعال العب معايا ${gameKey}! كود الطاولة: ${inviteCode}\n${url}`
+                      : `🎮 Join me in ${gameKey}! Table code: ${inviteCode}\n${url}`;
+                    if (navigator.share) {
+                      try {
+                        await navigator.share({ title: 'MYTHIC GAMES PORTAL', text, url });
+                        return;
+                      } catch {}
+                    }
+                    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+                  }}
+                  className="px-3 py-2 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/50 text-xs font-bold text-emerald-300 cursor-pointer"
+                  title={lang === 'ar' ? 'مشاركة / واتساب' : 'Share / WhatsApp'}
+                >
+                  📤 {lang === 'ar' ? 'مشاركة' : 'Share'}
+                </button>
               </div>
               <button
                 type="button"

@@ -144,7 +144,7 @@ export default function Home() {
       </div>
 
       {/* Toast notifications container */}
-      <div className={`fixed bottom-5 z-50 flex flex-col gap-2 max-w-md ${lang === 'ar' ? 'right-5' : 'left-5'}`}>
+      <div className={`fixed bottom-5 z-[120] flex flex-col gap-2 max-w-md ${lang === 'ar' ? 'right-5' : 'left-5'}`}>
         {toasts.map((t) => (
           <div
             key={t.id}
