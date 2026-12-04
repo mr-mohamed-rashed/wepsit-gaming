@@ -69,6 +69,7 @@ export default function CafeRoomModal({
   );
   const [selectedWallpaperId, setSelectedWallpaperId] = useState<string>('royal_gold');
   const [showCustomize, setShowCustomize] = useState<boolean>(false);
+  const [joinCodeInput, setJoinCodeInput] = useState<string>('');
 
   // Room Settings Modal State
   const [showRoomSettingsModal, setShowRoomSettingsModal] = useState<boolean>(false);
@@ -857,9 +858,45 @@ export default function CafeRoomModal({
               </div>
             )}
 
-            {/* TAB 2: GAME-THEMED ROOM CARDS (كروت على شكل اللعبة وصور البروفايل) */}
+            {/* TAB 2: GAME-THEMED ROOM CARDS + JOIN BY CODE */}
             {tab === 'browse' && (
               <div className="space-y-3">
+                {/* Join Friend's Room by Code */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const code = joinCodeInput.trim();
+                    if (!code) return;
+                    startEntryFlow({
+                      roomId: code,
+                      gameKey,
+                      roomName: lang === 'ar' ? `غرفة ${code}` : `Room ${code}`,
+                      role: 'player',
+                      playerCount: meta.defaultPlayers,
+                      entryFee: 50,
+                      prizeAmount: 50 * (meta.defaultPlayers === 2 ? 1.9 : 3.8),
+                      hostId: profile.id,
+                      hostName: profile.username,
+                      hostAvatar: getPlayerAvatar(profile.username, profile.avatar_url),
+                    });
+                  }}
+                  className="flex items-center gap-2 p-2.5 rounded-2xl bg-slate-950/75 border border-slate-800"
+                >
+                  <input
+                    type="text"
+                    value={joinCodeInput}
+                    onChange={(e) => setJoinCodeInput(e.target.value)}
+                    placeholder={lang === 'ar' ? '🔑 أدخل كود غرفة صديقك للانضمام فوراً...' : '🔑 Enter friend room code to join...'}
+                    className="flex-1 min-w-0 bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-amber-400"
+                  />
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shrink-0 cursor-pointer transition"
+                  >
+                    {lang === 'ar' ? 'دخول بالكود' : 'Join Code'}
+                  </button>
+                </form>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                   {[
                     ...(myPermanentRoom ? [myPermanentRoom] : []),
