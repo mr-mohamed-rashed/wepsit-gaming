@@ -520,7 +520,7 @@ export default function CafeRoomModal({
             <div className="text-center space-y-2 max-w-sm">
               <h3 className="text-base sm:text-lg font-black text-white">{searchTitle}</h3>
               <p className="text-xs text-amber-400 font-bold">
-                {lang === 'ar' ? 'أهلاً بك في طاولة اللودو والمجلس الصوتي!' : 'Welcome to the Table & Voice Majlis!'}
+                {lang === 'ar' ? `أهلاً بك في ${meta.titleAr}!` : `Welcome to ${meta.titleEn}!`}
               </p>
               {countdown !== null && (
                 <div className="text-3xl font-black text-amber-400 animate-pulse pt-2">
@@ -861,8 +861,8 @@ export default function CafeRoomModal({
                           : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-white'
                       }`}
                     >
-                      <span>🎲</span>
-                      <span>{lang === 'ar' ? '4 لاعبين (طاولة لودو كاملة)' : '4 Players (Full Table)'}</span>
+                      <span>{meta.seatIcon}</span>
+                      <span>{lang === 'ar' ? '4 لاعبين (طاولة كاملة)' : '4 Players (Full Table)'}</span>
                     </button>
                   </div>
                 </div>
@@ -1063,7 +1063,7 @@ export default function CafeRoomModal({
                             {/* Visual Seats representation */}
                             <div className="flex items-center gap-1.5">
                               <span className="text-[10px] text-slate-400 font-bold ml-1">
-                                {lang === 'ar' ? 'طاولة النرد:' : 'Table:'}
+                                {lang === 'ar' ? meta.tableLabelAr : meta.tableLabelEn}
                               </span>
                               <div className="flex items-center gap-1">
                                 {Array.from({ length: room.playerCount }).map((_, seatIdx) => {
@@ -1079,7 +1079,7 @@ export default function CafeRoomModal({
                                       }`}
                                       title={isOccupied ? `لاعب ${seatIdx + 1}` : 'مقعد شاغر'}
                                     >
-                                      {isOccupied ? '🎲' : '+'}
+                                      {isOccupied ? meta.seatIcon : '+'}
                                     </div>
                                   );
                                 })}

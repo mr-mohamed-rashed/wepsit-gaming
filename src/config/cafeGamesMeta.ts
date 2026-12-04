@@ -28,6 +28,9 @@ export interface GameCafeMeta {
   subtitleAr: string;
   subtitleEn: string;
   icon: string;
+  seatIcon: string;
+  tableLabelAr: string;
+  tableLabelEn: string;
   themeColor: string;
   borderGlow: string;
   supportedPlayers: number[];
@@ -42,6 +45,9 @@ export const CAFE_GAMES_META: Record<CafeGameKey, GameCafeMeta> = {
     subtitleAr: 'طاولات اللودو الشعبية - ادخل كلاعب نرد أو استمتع بالفرجة والتشجيع على المايك 🎙️',
     subtitleEn: 'Ludo Cafe Tables - Join as a player or spectate from the voice chairs 🎙️',
     icon: '🎲',
+    seatIcon: '🎲',
+    tableLabelAr: 'طاولة النرد:',
+    tableLabelEn: 'Dice Table:',
     themeColor: 'from-emerald-500/20 to-teal-500/20',
     borderGlow: 'border-emerald-500/30 shadow-[0_0_50px_rgba(16,185,129,0.25)]',
     supportedPlayers: [2, 4],
@@ -119,6 +125,9 @@ export const CAFE_GAMES_META: Record<CafeGameKey, GameCafeMeta> = {
     subtitleAr: 'جلسة دومينو على أصولها - العب شراكة 151 أو فردي، أو اقعد اتفرج واطلب شاي بالنعناع ☕🀄',
     subtitleEn: 'Authentic Dominoes - Play 151 partnership or singles, or pull up a chair with tea ☕🀄',
     icon: '🀄',
+    seatIcon: '🀄',
+    tableLabelAr: 'طاولة الدومينو:',
+    tableLabelEn: 'Domino Table:',
     themeColor: 'from-amber-500/20 to-orange-500/20',
     borderGlow: 'border-amber-500/30 shadow-[0_0_50px_rgba(245,158,11,0.25)]',
     supportedPlayers: [2, 4],
@@ -188,6 +197,9 @@ export const CAFE_GAMES_META: Record<CafeGameKey, GameCafeMeta> = {
     subtitleAr: 'طاولة الزهر المصرية الأصيلة - رمي نرد وتكتيك وحبس، ادخل العب أو اتفرج وعلق على الرميات 🎲',
     subtitleEn: 'Classic Backgammon Majlis - Roll dice, bear off checkers, or cheer from spectator seats 🎲',
     icon: '🎲',
+    seatIcon: '⚪',
+    tableLabelAr: 'طاولة الزهر:',
+    tableLabelEn: 'Backgammon:',
     themeColor: 'from-cyan-500/20 to-blue-500/20',
     borderGlow: 'border-cyan-500/30 shadow-[0_0_50px_rgba(6,182,212,0.25)]',
     supportedPlayers: [2],
@@ -257,6 +269,9 @@ export const CAFE_GAMES_META: Record<CafeGameKey, GameCafeMeta> = {
     subtitleAr: 'معارك الشطرنج الملكية ثلاثية الأبعاد - نافس عمالقة التكتيك أو تابع المباراة السينمائية كمتفرج ♟️✨',
     subtitleEn: 'Grandmaster 3D Chess Battles - Duel brilliant minds or spectate epic cinematic kills ♟️✨',
     icon: '♟️',
+    seatIcon: '♟️',
+    tableLabelAr: 'رقعة الشطرنج:',
+    tableLabelEn: 'Chess Board:',
     themeColor: 'from-indigo-500/20 to-purple-500/20',
     borderGlow: 'border-indigo-500/30 shadow-[0_0_50px_rgba(99,102,241,0.25)]',
     supportedPlayers: [2],
@@ -326,6 +341,9 @@ export const CAFE_GAMES_META: Record<CafeGameKey, GameCafeMeta> = {
     subtitleAr: 'أسرع ألعاب الكروت الشعبية - ارمي كروت الأكشن، اسحب 4، أو قضيها تشجيع وهدايا في مقاعد المتفرجين 🔴🃏',
     subtitleEn: 'High-speed Uno Card Games - Draw 4, play wildcards, or cheer from spectator seats 🔴🃏',
     icon: '🔴',
+    seatIcon: '🃏',
+    tableLabelAr: 'طاولة الكروت:',
+    tableLabelEn: 'UNO Table:',
     themeColor: 'from-rose-500/20 to-pink-500/20',
     borderGlow: 'border-rose-500/30 shadow-[0_0_50px_rgba(244,63,94,0.25)]',
     supportedPlayers: [2, 4],
@@ -395,6 +413,9 @@ export const CAFE_GAMES_META: Record<CafeGameKey, GameCafeMeta> = {
     subtitleAr: 'لعبة استميشن الكوتشينة المصرية - احسب الكول بدقة، العب مع شريكك، أو ادخل كمتفرج واستمتع بحسابات المعلمين 🎰🃏',
     subtitleEn: 'Egyptian Estimation Card Salon - Accurate bids, smart partnership, or watch masters bid 🎰🃏',
     icon: '🎰',
+    seatIcon: '♠️',
+    tableLabelAr: 'صالون الكوتشينة:',
+    tableLabelEn: 'Card Salon:',
     themeColor: 'from-violet-500/20 to-purple-500/20',
     borderGlow: 'border-violet-500/30 shadow-[0_0_50px_rgba(139,92,246,0.25)]',
     supportedPlayers: [4],
