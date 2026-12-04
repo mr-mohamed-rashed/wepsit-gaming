@@ -942,12 +942,18 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
       const isHost = cafeRoomConfig?.isHost !== undefined ? cafeRoomConfig.isHost : true;
       const hostId = encodeURIComponent(cafeRoomConfig?.hostId || p.id);
       const hostName = encodeURIComponent(cafeRoomConfig?.hostName || p.username);
-      const hostAvatar = encodeURIComponent(cafeRoomConfig?.hostAvatar || p.avatar_url || '');
+      const resolveAvatarForIframe = (url?: string | null) => {
+        if (!url) return '';
+        if (url.startsWith('/') && typeof window !== 'undefined') return `${window.location.origin}${url}`;
+        return url;
+      };
+      const resolvedUserAvatar = resolveAvatarForIframe(p.avatar_url);
+      const hostAvatar = encodeURIComponent(resolveAvatarForIframe(cafeRoomConfig?.hostAvatar || p.avatar_url));
       const skinParam = cafeRoomConfig?.backgroundId ? `&skin=${encodeURIComponent(cafeRoomConfig.backgroundId)}&theme=${encodeURIComponent(cafeRoomConfig.backgroundId)}` : '';
       const announceParam = cafeRoomConfig?.announcement ? `&announcement=${encodeURIComponent(cafeRoomConfig.announcement)}` : '';
       const ludoBase = GAMES_CONFIG.find(g => g.key === 'ludo')?.embedUrl || 'https://game-ludo-mgp.vercel.app';
       const ludoSep = ludoBase.includes('?') ? '&' : '?';
-      return `${ludoBase}${ludoSep}userId=${p.id}&username=${encodeURIComponent(p.username)}&avatar=${encodeURIComponent(p.avatar_url || '')}&lang=${lang}&autoStart=true&role=${role}&players=${players}&pieces=${pieces}&winRule=${winRule}&stake=${stake}&roomId=${roomIdParam}&roomName=${roomName}&isHost=${isHost}&hostId=${hostId}&hostName=${hostName}&hostAvatar=${hostAvatar}&goldCoins=${p.gold_coins}${skinParam}${announceParam}`;
+      return `${ludoBase}${ludoSep}userId=${p.id}&username=${encodeURIComponent(p.username)}&avatar=${encodeURIComponent(resolvedUserAvatar)}&lang=${lang}&autoStart=true&role=${role}&players=${players}&pieces=${pieces}&winRule=${winRule}&stake=${stake}&roomId=${roomIdParam}&roomName=${roomName}&isHost=${isHost}&hostId=${hostId}&hostName=${hostName}&hostAvatar=${hostAvatar}&goldCoins=${p.gold_coins}${skinParam}${announceParam}`;
     }
 
     if (['domino', 'backgammon', 'chess', 'uno', 'estimation'].includes(activeGame)) {
