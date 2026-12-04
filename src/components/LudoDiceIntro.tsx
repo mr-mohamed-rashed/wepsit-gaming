@@ -8,258 +8,189 @@ export interface CinematicIntroProps {
   isMuted: boolean;
 }
 
+/**
+ * Dedicated Black-Transparent 3D Dice Intro for Ludo ("دخلة النرد الأسود الشفاف").
+ * Plays when entering Ludo from the main hub card, distinct from the pre-match MythicSplashScreenIntro.
+ */
 export function LudoDiceIntro({ onComplete, lang, isMuted }: CinematicIntroProps) {
-  const [stage, setStage] = useState<0 | 1 | 2 | 3 | 4>(0);
   const [isFadingOut, setIsFadingOut] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
-
-  const splashAudioCtxRef = useRef<AudioContext | null>(null);
-
-  const playSoundEffect = (type: 'portal' | 'underwater' | 'pharaoh' | 'space' | 'finale') => {
-    if (isMuted || typeof window === 'undefined') return;
-    try {
-      if (!splashAudioCtxRef.current || splashAudioCtxRef.current.state === 'closed') {
-        const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-        if (!AudioCtx) return;
-        splashAudioCtxRef.current = new AudioCtx();
-      }
-      const ctx = splashAudioCtxRef.current;
-      if (ctx.state === 'suspended') {
-        ctx.resume().catch(() => { });
-      }
-      const now = ctx.currentTime;
-      const masterFilter = ctx.createBiquadFilter();
-      masterFilter.type = 'lowpass';
-      masterFilter.frequency.setValueAtTime(1900, now);
-      masterFilter.Q.setValueAtTime(0.7, now);
-      masterFilter.connect(ctx.destination);
-
-      const playPadNote = (freq: number, delay: number, dur: number, vol = 0.08, wave: OscillatorType = 'triangle') => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = wave;
-        osc.frequency.setValueAtTime(freq, now + delay);
-        gain.gain.setValueAtTime(0.0001, now + delay);
-        gain.gain.linearRampToValueAtTime(vol, now + delay + 0.09);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
-        osc.connect(gain);
-        gain.connect(masterFilter);
-        osc.start(now + delay);
-        osc.stop(now + delay + dur + 0.02);
-      };
-
-      if (type === 'portal') {
-        // Warm sub-bass swell + golden harp arpeggio
-        const sub = ctx.createOscillator();
-        const subGain = ctx.createGain();
-        sub.type = 'sine';
-        sub.frequency.setValueAtTime(65, now);
-        sub.frequency.exponentialRampToValueAtTime(110, now + 0.45);
-        sub.frequency.exponentialRampToValueAtTime(55, now + 0.9);
-        subGain.gain.setValueAtTime(0.001, now);
-        subGain.gain.linearRampToValueAtTime(0.28, now + 0.15);
-        subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
-        sub.connect(subGain);
-        subGain.connect(masterFilter);
-        sub.start(now);
-        sub.stop(now + 0.92);
-
-        [261.63, 329.63, 392.0, 523.25, 659.25].forEach((freq, idx) => {
-          playPadNote(freq, idx * 0.07, 0.7, 0.09, 'sine');
-        });
-      } else if (type === 'underwater') {
-        // Serene liquid crystal shimmer
-        [293.66, 369.99, 440.0, 587.33].forEach((freq, idx) => {
-          playPadNote(freq, idx * 0.08, 0.65, 0.08, 'sine');
-        });
-      } else if (type === 'pharaoh') {
-        // Noble warm brass/strings chord (D major / Hijaz feel, filtered triangle)
-        [146.83, 220.0, 293.66, 369.99, 440.0].forEach((freq, idx) => {
-          playPadNote(freq, idx * 0.05, 0.75, 0.08, 'triangle');
-        });
-      } else if (type === 'space') {
-        // Cosmic harmonic swell (smooth sine + detuned triangle)
-        [196.0, 293.66, 392.0, 493.88, 587.33].forEach((freq, idx) => {
-          playPadNote(freq, idx * 0.06, 0.75, 0.075, idx % 2 === 0 ? 'sine' : 'triangle');
-        });
-      } else if (type === 'finale') {
-        // Epic Royal Finale: deep warm impact + grand C-major9 chord
-        const boom = ctx.createOscillator();
-        const boomGain = ctx.createGain();
-        boom.type = 'sine';
-        boom.frequency.setValueAtTime(130, now);
-        boom.frequency.exponentialRampToValueAtTime(38, now + 0.65);
-        boomGain.gain.setValueAtTime(0.45, now);
-        boomGain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
-        boom.connect(boomGain);
-        boomGain.connect(masterFilter);
-        boom.start(now);
-        boom.stop(now + 0.68);
-
-        [261.63, 329.63, 392.0, 523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
-          playPadNote(freq, 0.03 + idx * 0.045, 0.95, 0.09, idx < 3 ? 'triangle' : 'sine');
-        });
-      }
-    } catch { }
-  };
+  const audioCtxRef = useRef<AudioContext | null>(null);
 
   useEffect(() => {
-    playSoundEffect('portal');
-    const t1 = setTimeout(() => { setStage(1); playSoundEffect('underwater'); }, 1000);
-    const t2 = setTimeout(() => { setStage(2); playSoundEffect('pharaoh'); }, 2000);
-    const t3 = setTimeout(() => { setStage(3); playSoundEffect('space'); }, 3000);
-    const t4 = setTimeout(() => { setStage(4); playSoundEffect('finale'); }, 4000);
-    const t5 = setTimeout(() => { setIsFadingOut(true); }, 4700);
-    const t6 = setTimeout(() => { onComplete(); }, 5000);
+    if (!isMuted && typeof window !== 'undefined') {
+      try {
+        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          audioCtxRef.current = ctx;
+          if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+          const now = ctx.currentTime;
 
-    const startTime = Date.now();
+          // Deep glass dice roll + golden chime
+          [0, 0.14, 0.28, 0.44].forEach((offset, i) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(160 - i * 15, now + offset);
+            osc.frequency.exponentialRampToValueAtTime(55, now + offset + 0.06);
+            g.gain.setValueAtTime(0.22, now + offset);
+            g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.07);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.08);
+          });
+
+          [392.0, 523.25, 659.25, 783.99].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + 0.65 + i * 0.08);
+            g.gain.setValueAtTime(0.001, now + 0.65 + i * 0.08);
+            g.gain.linearRampToValueAtTime(0.11, now + 0.7 + i * 0.08);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 1.35 + i * 0.08);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(now + 0.65 + i * 0.08);
+            osc.stop(now + 1.45 + i * 0.08);
+          });
+        }
+      } catch {}
+    }
+
+    const fadeTimer = setTimeout(() => setIsFadingOut(true), 2300);
+    const doneTimer = setTimeout(() => onComplete(), 2650);
+    const start = Date.now();
     const pInterval = setInterval(() => {
-      const elapsed = Date.now() - startTime;
-      setProgress(Math.min(100, (elapsed / 5000) * 100));
-    }, 50);
+      setProgress(Math.min(100, ((Date.now() - start) / 2650) * 100));
+    }, 40);
 
     return () => {
-      clearTimeout(t1); clearTimeout(t2); clearTimeout(t3);
-      clearTimeout(t4); clearTimeout(t5); clearTimeout(t6);
+      clearTimeout(fadeTimer);
+      clearTimeout(doneTimer);
       clearInterval(pInterval);
     };
-  }, []);
+  }, [isMuted, onComplete]);
 
   const handleSkip = (e: React.MouseEvent) => {
     e.stopPropagation();
     onComplete();
   };
 
-  const bgStyles = [
-    'from-slate-950 via-slate-900 to-black',
-    'from-[#021B35] via-[#052e4f] to-[#011424]',
-    'from-[#2d1804] via-[#451a03] to-[#1a0a02]',
-    'from-[#1e0836] via-[#0f172a] to-[#020617]',
-    'from-slate-950 via-[#271302] to-slate-950',
-  ];
-
   return (
     <div
       onClick={handleSkip}
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-gradient-to-b ${bgStyles[stage]} overflow-hidden select-none transition-colors duration-700 ease-in-out cursor-pointer ${isFadingOut ? 'opacity-0' : 'opacity-100'
-        } transition-opacity duration-300`}
+      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-gradient-to-br from-[#020617] via-[#090d1a] to-black overflow-hidden select-none cursor-pointer transition-opacity duration-350 ${
+        isFadingOut ? 'opacity-0' : 'opacity-100'
+      }`}
     >
-      <div className="absolute top-0 left-0 right-0 h-1 bg-slate-900/80 z-50 overflow-hidden pointer-events-none">
+      <style>{`
+        @keyframes black-dice-spin {
+          0% { transform: rotateX(0deg) rotateY(0deg) scale(0.7); }
+          45% { transform: rotateX(220deg) rotateY(260deg) scale(1.12); }
+          100% { transform: rotateX(345deg) rotateY(375deg) scale(1); }
+        }
+      `}</style>
+
+      {/* Top progress bar */}
+      <div className="absolute top-0 left-0 right-0 h-1 bg-slate-900/80 z-50 pointer-events-none">
         <div
-          className="h-full bg-gradient-to-r from-amber-500 via-yellow-300 to-cyan-400 shadow-[0_0_12px_#f59e0b] transition-all duration-75 ease-linear"
+          className="h-full bg-gradient-to-r from-amber-500 via-yellow-300 to-emerald-400 shadow-[0_0_12px_#f59e0b] transition-all duration-75 ease-linear"
           style={{ width: `${progress}%` }}
         />
       </div>
 
+      {/* Skip button */}
       <button
         type="button"
         onClick={handleSkip}
-        className="absolute top-4 right-4 sm:top-6 sm:right-6 z-50 flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-full bg-slate-900/80 hover:bg-slate-800 text-amber-400 hover:text-amber-300 border border-amber-500/40 text-xs sm:text-sm font-black shadow-[0_0_20px_rgba(245,158,11,0.3)] backdrop-blur-md transition-all active:scale-95 cursor-pointer pointer-events-auto"
+        className="absolute top-4 right-4 sm:top-6 sm:right-6 z-50 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/80 hover:bg-slate-800 text-amber-400 border border-amber-500/40 text-xs font-black shadow-lg backdrop-blur-md cursor-pointer active:scale-95"
       >
         <span>{lang === 'ar' ? 'تخطي' : 'Skip'}</span>
-        <span className="text-sm">⏭️</span>
+        <span>⏭️</span>
       </button>
 
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(245,158,11,0.12),transparent_70%)] pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(6,182,212,0.12),transparent_60%)] pointer-events-none animate-pulse" />
+      {/* Ambient radial glow */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(251,191,36,0.16),transparent_60%)] pointer-events-none" />
 
-      {stage === 0 && (
-        <div className="relative z-20 flex flex-col items-center justify-center text-center p-4 max-w-lg w-full animate-fadeIn">
-          <div className="relative mb-5 sm:mb-6 flex items-center justify-center">
-            <div className="absolute w-32 h-32 sm:w-44 sm:h-44 rounded-full border-2 border-dashed border-amber-400/40 animate-[spin_8s_linear_infinite]" />
-            <div className="absolute w-28 h-28 sm:w-36 sm:h-36 rounded-full border border-cyan-400/30 animate-[ping_2s_cubic-bezier(0,0,0.2,1)_infinite]" />
-            <div className="absolute inset-0 m-auto w-24 h-24 sm:w-32 sm:h-32 bg-amber-400/25 rounded-full blur-2xl" />
-            <div className="relative w-24 h-24 sm:w-32 sm:h-32 rounded-3xl bg-gradient-to-br from-slate-900 via-amber-950/60 to-slate-950 border-2 border-amber-400/80 shadow-[0_0_50px_rgba(245,158,11,0.6),inset_0_0_20px_rgba(245,158,11,0.3)] flex flex-col items-center justify-center">
-              <span className="text-2xl sm:text-3xl text-amber-400 filter drop-shadow mb-[-4px]">👑</span>
-              <span className="text-3xl sm:text-5xl font-black tracking-tighter bg-gradient-to-b from-amber-100 via-amber-300 to-amber-600 bg-clip-text text-transparent">
-                GPM
-              </span>
+      {/* Centerpiece: Large Translucent Black 3D Glass Die */}
+      <div className="relative z-20 flex flex-col items-center gap-6" style={{ perspective: '700px' }}>
+        <div className="relative flex items-center justify-center">
+          <div className="absolute w-36 h-36 rounded-full bg-amber-500/20 blur-2xl animate-pulse" />
+          <div
+            className="w-24 h-24 sm:w-28 sm:h-28 relative"
+            style={{
+              transformStyle: 'preserve-3d',
+              animation: 'black-dice-spin 1.7s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+            }}
+          >
+            {/* Front (6) */}
+            <div
+              className="absolute inset-0 rounded-2xl bg-black/70 backdrop-blur-md border-2 border-amber-400/85 shadow-[inset_0_0_18px_rgba(251,191,36,0.3)] p-3 grid grid-cols-2 grid-rows-3 justify-items-center items-center"
+              style={{ transform: 'rotateY(0deg) translateZ(48px)' }}
+            >
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-amber-200 to-amber-500 shadow-[0_0_8px_#fbbf24]" />
+              ))}
             </div>
-          </div>
-          <div className="space-y-2">
-            <h1 className="text-xl sm:text-3xl md:text-4xl font-black text-amber-300 tracking-[0.2em] sm:tracking-[0.25em] uppercase drop-shadow-[0_0_25px_rgba(245,158,11,0.8)]">
-              GAMES PORTAL MYTHIC
-            </h1>
-            <p className="text-xs sm:text-sm font-bold text-slate-300 tracking-widest flex items-center justify-center gap-2">
-              <span className="text-amber-400">⚡</span>
-              <span>{lang === 'ar' ? 'بوابة الألعاب الأسطورية الكبرى' : 'PORTAL OF LEGENDARY BATTLES'}</span>
-              <span className="text-amber-400">⚡</span>
-            </p>
-          </div>
-        </div>
-      )}
-
-      {stage === 1 && (
-        <div className="relative z-20 flex flex-col items-center justify-center text-center p-4 max-w-2xl w-full animate-fadeIn">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-950/70 border border-cyan-400/50 text-cyan-300 text-xs sm:text-sm font-black mb-3.5">
-            <span>🔱</span>
-            <span>{lang === 'ar' ? 'العالم الأول: أطلانطس أعماق البحار' : 'WORLD 1: UNDERWATER ATLANTIS'}</span>
-          </div>
-          <div className="relative w-full max-w-[260px] sm:max-w-[320px] aspect-square rounded-3xl overflow-hidden border-2 border-cyan-400/80 shadow-[0_0_60px_rgba(6,182,212,0.6)] transform -rotate-2 bg-slate-950">
-            <img src="/board_skin_underwater.jpg" alt="Underwater Atlantis Board" className="w-full h-full object-cover scale-105" />
-            <div className="absolute bottom-2.5 inset-x-2.5 p-2 rounded-xl bg-slate-950/85 border border-cyan-400/40 text-center">
-              <span className="text-[11px] sm:text-xs font-black text-cyan-300">
-                {lang === 'ar' ? '🌊 رقعة أعماق المحيط والغواصات 🌊' : '🌊 Oceanic Deep Abyss & Submarines 🌊'}
-              </span>
+            {/* Back (1) */}
+            <div
+              className="absolute inset-0 rounded-2xl bg-black/70 backdrop-blur-md border-2 border-amber-400/85 flex items-center justify-center"
+              style={{ transform: 'rotateY(180deg) translateZ(48px)' }}
+            >
+              <div className="w-6 h-6 rounded-full bg-gradient-to-br from-rose-400 to-rose-600 shadow-[0_0_12px_#f43f5e]" />
             </div>
-          </div>
-        </div>
-      )}
-
-      {stage === 2 && (
-        <div className="relative z-20 flex flex-col items-center justify-center text-center p-4 max-w-2xl w-full animate-fadeIn">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-950/70 border border-amber-400/50 text-amber-300 text-xs sm:text-sm font-black mb-3.5">
-            <span>🏺</span>
-            <span>{lang === 'ar' ? 'العالم الثاني: أساطير الفراعنة والآثار' : 'WORLD 2: ANCIENT PHARAONIC DYNASTY'}</span>
-          </div>
-          <div className="relative w-full max-w-[260px] sm:max-w-[320px] aspect-square rounded-3xl overflow-hidden border-2 border-amber-400/80 shadow-[0_0_60px_rgba(245,158,11,0.6)] transform rotate-2 bg-slate-950">
-            <img src="/board_skin_pharaonic.jpg" alt="Ancient Pharaonic Board" className="w-full h-full object-cover scale-105" />
-            <div className="absolute bottom-2.5 inset-x-2.5 p-2 rounded-xl bg-slate-950/85 border border-amber-400/40 text-center">
-              <span className="text-[11px] sm:text-xs font-black text-amber-300">
-                {lang === 'ar' ? '☥ أهرامات الجيزة، مفتاح الحياة، ونهر النيل ☥' : '☥ Pyramids of Giza, Sacred Ankh & The Nile ☥'}
-              </span>
+            {/* Top (2) */}
+            <div
+              className="absolute inset-0 rounded-2xl bg-black/70 backdrop-blur-md border-2 border-amber-400/85 p-3.5 flex flex-col justify-between"
+              style={{ transform: 'rotateX(90deg) translateZ(48px)' }}
+            >
+              <div className="w-3.5 h-3.5 rounded-full bg-amber-300 self-start shadow-[0_0_8px_#fbbf24]" />
+              <div className="w-3.5 h-3.5 rounded-full bg-amber-300 self-end shadow-[0_0_8px_#fbbf24]" />
             </div>
-          </div>
-        </div>
-      )}
-
-      {stage === 3 && (
-        <div className="relative z-20 flex flex-col items-center justify-center text-center p-4 max-w-2xl w-full animate-fadeIn">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-purple-950/70 border border-purple-400/50 text-purple-300 text-xs sm:text-sm font-black mb-3.5">
-            <span>🪐</span>
-            <span>{lang === 'ar' ? 'العالم الثالث: مجرة الكواكب وحرب النجوم' : 'WORLD 3: COSMIC GALAXY & NEBULA'}</span>
-          </div>
-          <div className="relative w-full max-w-[260px] sm:max-w-[320px] aspect-square rounded-3xl overflow-hidden border-2 border-purple-400/80 shadow-[0_0_60px_rgba(168,85,247,0.7)] transform -rotate-2 bg-slate-950">
-            <img src="/board_skin_cosmic.jpg" alt="Cosmic Galaxy Board" className="w-full h-full object-cover scale-105" />
-            <div className="absolute bottom-2.5 inset-x-2.5 p-2 rounded-xl bg-slate-950/85 border border-purple-400/40 text-center">
-              <span className="text-[11px] sm:text-xs font-black text-purple-300">
-                {lang === 'ar' ? '🚀 كواكب بركانية، نيازك، وبوابات ثقب دودي 🚀' : '🚀 Orbital Rings, Solar Flares & Cyber Grid 🚀'}
-              </span>
+            {/* Bottom (5) */}
+            <div
+              className="absolute inset-0 rounded-2xl bg-black/70 backdrop-blur-md border-2 border-amber-400/85 p-3 grid grid-cols-3 grid-rows-3 justify-items-center items-center"
+              style={{ transform: 'rotateX(-90deg) translateZ(48px)' }}
+            >
+              <div className="w-3 h-3 rounded-full bg-amber-300 col-start-1 row-start-1" />
+              <div className="w-3 h-3 rounded-full bg-amber-300 col-start-3 row-start-1" />
+              <div className="w-3 h-3 rounded-full bg-amber-300 col-start-2 row-start-2" />
+              <div className="w-3 h-3 rounded-full bg-amber-300 col-start-1 row-start-3" />
+              <div className="w-3 h-3 rounded-full bg-amber-300 col-start-3 row-start-3" />
+            </div>
+            {/* Right (3) */}
+            <div
+              className="absolute inset-0 rounded-2xl bg-black/70 backdrop-blur-md border-2 border-amber-400/85 p-3.5 flex flex-col justify-between"
+              style={{ transform: 'rotateY(90deg) translateZ(48px)' }}
+            >
+              <div className="w-3.5 h-3.5 rounded-full bg-amber-300 self-start" />
+              <div className="w-3.5 h-3.5 rounded-full bg-amber-300 self-center" />
+              <div className="w-3.5 h-3.5 rounded-full bg-amber-300 self-end" />
+            </div>
+            {/* Left (4) */}
+            <div
+              className="absolute inset-0 rounded-2xl bg-black/70 backdrop-blur-md border-2 border-amber-400/85 p-3.5 grid grid-cols-2 grid-rows-2 justify-items-center items-center"
+              style={{ transform: 'rotateY(-90deg) translateZ(48px)' }}
+            >
+              <div className="w-3.5 h-3.5 rounded-full bg-amber-300" />
+              <div className="w-3.5 h-3.5 rounded-full bg-amber-300" />
+              <div className="w-3.5 h-3.5 rounded-full bg-amber-300" />
+              <div className="w-3.5 h-3.5 rounded-full bg-amber-300" />
             </div>
           </div>
         </div>
-      )}
 
-      {stage === 4 && (
-        <div className="relative z-20 flex flex-col items-center justify-center text-center p-4 max-w-3xl w-full animate-fadeIn">
-          <div className="relative mb-4 sm:mb-5 flex flex-col items-center">
-            <div className="relative p-3 sm:p-4 rounded-3xl bg-gradient-to-br from-amber-200 via-amber-400 to-yellow-600 border-2 sm:border-4 border-amber-200 shadow-[0_0_60px_rgba(251,191,36,0.9)] animate-[bounce_0.8s_ease-out]">
-              <span className="text-5xl sm:text-7xl filter drop-shadow">🎲</span>
-            </div>
-          </div>
-          <div className="space-y-1 sm:space-y-2 mb-3 sm:mb-4">
-            <h1 className="text-xl sm:text-3xl md:text-5xl font-black text-white tracking-wider">Ludo: Mythic Kingdoms</h1>
-            <h2 className="text-xl sm:text-3xl md:text-5xl font-black bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 bg-clip-text text-transparent">
-              لودو: الممالك الأسطورية
-            </h2>
-          </div>
-          <div className="mt-2 px-4 sm:px-6 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/60 flex items-center gap-2">
-            <span className="text-sm sm:text-lg">👑</span>
-            <span className="font-black text-xs sm:text-sm text-amber-300 tracking-[0.2em] uppercase">GAMES PORTAL MYTHIC</span>
-            <span className="text-sm sm:text-lg">👑</span>
-          </div>
+        <div className="text-center space-y-1.5">
+          <h1 className="text-2xl sm:text-4xl font-black tracking-widest bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-500 bg-clip-text text-transparent drop-shadow-[0_0_20px_rgba(251,191,36,0.5)]">
+            {lang === 'ar' ? 'لودو اسبارك' : 'LUDO SPARKS'}
+          </h1>
+          <p className="text-xs sm:text-sm font-bold text-slate-300">
+            {lang === 'ar' ? '🎲 عالم التحدي والإثارة — جهّز طاولتك!' : '🎲 Roll the Black Crystal Die & Conquer!'}
+          </p>
         </div>
-      )}
+      </div>
     </div>
   );
 }
