@@ -114,8 +114,8 @@ export const CAFE_GAMES_META: Record<CafeGameKey, GameCafeMeta> = {
     ],
   },
   domino: {
-    titleAr: '🀄 دومينو 151 (طاولات القهوة البلدي)',
-    titleEn: '🀄 Dominoes 151 Cafe',
+    titleAr: '🀄 لعبة الدومينو (طاولات القهوة البلدي)',
+    titleEn: '🀄 Dominoes Cafe',
     subtitleAr: 'جلسة دومينو على أصولها - العب شراكة 151 أو فردي، أو اقعد اتفرج واطلب شاي بالنعناع ☕🀄',
     subtitleEn: 'Authentic Dominoes - Play 151 partnership or singles, or pull up a chair with tea ☕🀄',
     icon: '🀄',
