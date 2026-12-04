@@ -9,6 +9,7 @@ export interface Profile {
   wins: number;
   losses: number;
   unlocked_emotes: string[];
+  equipped_items?: Record<string, string>;
 }
 
 export interface DailyQuest {

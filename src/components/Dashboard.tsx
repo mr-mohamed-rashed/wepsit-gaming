@@ -4,6 +4,8 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { Profile, DailyQuest } from '@/lib/supabase';
 import { logoutCurrentUser } from '@/app/actions/authActions';
 import { processEstimationBuyIn, processEstimationResult } from '@/app/actions/gameActions';
+import { unlockAndEquipGameItem } from '@/app/actions/economyActions';
+import { fetchFriendsFromSupabase, saveFriendToSupabase } from '@/lib/friendsSync';
 import CoinCounter from './CoinCounter';
 import DailyQuests from './DailyQuests';
 import InteractionPanel from './InteractionPanel';
@@ -340,6 +342,20 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
     localStorage.setItem(`friends_list_${profile.id}`, JSON.stringify(updatedFriends));
   };
 
+  // Load friends from Supabase (cross-device) + localStorage fallback
+  useEffect(() => {
+    void fetchFriendsFromSupabase(profile.id).then((remoteFriends) => {
+      if (remoteFriends && remoteFriends.length > 0) {
+        const mapped: Friend[] = remoteFriends.map((rf) => ({
+          ...rf,
+          chatHistory: [],
+        }));
+        setFriends(mapped);
+        localStorage.setItem(`friends_list_${profile.id}`, JSON.stringify(mapped));
+      }
+    });
+  }, [profile.id]);
+
   // Add friend helper
   const handleAddFriend = (name: string, avatarUrl?: string) => {
     if (!name.trim()) return;
@@ -360,6 +376,13 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
 
     const nextList = [...friends, newFriend];
     saveFriendsList(nextList);
+    void saveFriendToSupabase(profile.id, {
+      id: newFriend.id,
+      name: newFriend.name,
+      avatar: newFriend.avatar,
+      status: 'online',
+      blocked: false,
+    });
     setSearchFriendName('');
     addToast(lang === 'ar' ? `تمت إضافة ${name} لصديقك بنجاح! 🤝` : `Added ${name} to friends! 🤝`, 'success');
   };
@@ -717,6 +740,22 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
         }
       }
 
+      if (data.type === 'UNLOCK_ITEM' || data.type === 'EQUIP_ITEM') {
+        const res = await unlockAndEquipGameItem(
+          profile.id,
+          data.type === 'UNLOCK_ITEM' ? data.itemId : null,
+          Number(data.price || 0),
+          data.equipKey,
+          data.equipVal
+        );
+        if (res.success && res.data) {
+          onUpdate(res.data, dailyQuest);
+          addToast(res.message, 'success');
+        } else if (res.message) {
+          addToast(res.message, 'error');
+        }
+      }
+
       if (data.type === 'GAME_OVER') {
         const res = await processEstimationResult(profile.id, data.outcome);
         if (res.success && res.data) {
@@ -919,7 +958,9 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
       const matched = GAMES_CONFIG.find(g => g.key === activeGame);
       const base = matched?.embedUrl || `/games/${activeGame}`;
       const sep = base.includes('?') ? '&' : '?';
-      return `${base}${sep}userId=${p.id}&username=${encodeURIComponent(p.username)}&avatar=${encodeURIComponent(p.avatar_url || '')}&lang=${lang}&role=${role}&stake=${stake}&prize=${prize}&roomName=${roomName}&players=${players}${shouldAutoStart ? '&autoStart=true' : ''}`;
+      const unlockedParam = encodeURIComponent((p.unlocked_emotes || []).join(','));
+      const equippedParam = encodeURIComponent(p.equipped_items?.domino_skin || 'default');
+      return `${base}${sep}userId=${p.id}&username=${encodeURIComponent(p.username)}&avatar=${encodeURIComponent(p.avatar_url || '')}&lang=${lang}&role=${role}&stake=${stake}&prize=${prize}&roomName=${roomName}&players=${players}&goldCoins=${p.gold_coins}&unlocked=${unlockedParam}&equipped=${equippedParam}${shouldAutoStart ? '&autoStart=true' : ''}`;
     }
 
     const matched = GAMES_CONFIG.find(g => g.key === activeGame);

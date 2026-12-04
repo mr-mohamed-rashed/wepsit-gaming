@@ -196,3 +196,55 @@ export async function buyEmote(userId: string, emoteId: string, cost: number): P
     };
   }
 }
+
+/**
+ * Server Action: unlockAndEquipGameItem()
+ * Persists game skins/items & coins into the user's Supabase profile across all devices.
+ */
+export async function unlockAndEquipGameItem(
+  userId: string,
+  itemId: string | null,
+  cost: number,
+  equipKey?: string,
+  equipVal?: string
+): Promise<ActionResponse> {
+  try {
+    const profile = await getProfile(userId);
+    const unlocked = profile.unlocked_emotes || [];
+    const alreadyUnlocked = !itemId || unlocked.includes(itemId);
+
+    if (!alreadyUnlocked && profile.gold_coins < cost) {
+      return {
+        success: false,
+        message: `ليس لديك عملات كافية! تحتاج إلى ${cost} عملة.`,
+      };
+    }
+
+    const nextUnlocked =
+      itemId && !alreadyUnlocked ? [...unlocked, itemId] : unlocked;
+    const nextEquipped = {
+      ...(profile.equipped_items || {}),
+      ...(equipKey && equipVal ? { [equipKey]: equipVal } : {}),
+    };
+
+    const updatedProfile: Profile = {
+      ...profile,
+      gold_coins: !alreadyUnlocked ? profile.gold_coins - cost : profile.gold_coins,
+      unlocked_emotes: nextUnlocked,
+      equipped_items: nextEquipped,
+    };
+
+    await updateProfile(updatedProfile);
+
+    return {
+      success: true,
+      message: itemId && !alreadyUnlocked ? '🎉 تم الشراء وتفعيل المظهر بنجاح!' : '✅ تم تطبيق المظهر وحفظه بحسابك!',
+      data: updatedProfile,
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      message: err.message || 'حدث خطأ أثناء حفظ العنصر.',
+    };
+  }
+}
