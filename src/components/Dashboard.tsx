@@ -1584,7 +1584,7 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
             )}
 
             {/* Modal body */}
-            <div className={`flex-1 flex flex-col md:flex-row ${activeGame === 'ludo' ? 'p-0' : 'p-0.5 sm:p-2'} gap-2 sm:gap-4 overflow-hidden bg-transparent no-pull-refresh overscroll-none`}>
+            <div className={`flex-1 flex flex-col md:flex-row ${activeGame === 'ludo' || activeGame === 'domino' ? 'p-0' : 'p-0.5 sm:p-2'} gap-0 md:gap-4 overflow-hidden bg-transparent no-pull-refresh overscroll-none`}>
               <div className="flex-1 bg-transparent overflow-hidden h-full shadow-inner relative z-10 w-full no-pull-refresh overscroll-none">
                 <iframe
                   src={activeIframeSrc}
