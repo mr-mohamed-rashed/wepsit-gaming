@@ -59,7 +59,7 @@ export async function claimDailyLogin(userId: string): Promise<ActionResponse> {
 
     const updatedProfile: Profile = {
       ...profile,
-      gold_coins: profile.gold_coins + 50,
+      gold_coins: profile.gold_coins + 250,
     };
 
     const updatedQuest: DailyQuest = {
@@ -72,7 +72,7 @@ export async function claimDailyLogin(userId: string): Promise<ActionResponse> {
 
     return {
       success: true,
-      message: 'تم الحصول على مكافأة الدخول اليومي! حصلت على +50 عملة ذهبية! 🎉',
+      message: 'تم الحصول على مكافأة الدخول اليومي! حصلت على +250 عملة ذهبية! 🎉',
       data: updatedProfile,
     };
   } catch (err: any) {
@@ -104,7 +104,7 @@ export async function completeDailyMatchQuest(userId: string): Promise<ActionRes
 
     const updatedProfile: Profile = {
       ...profile,
-      gold_coins: profile.gold_coins + 30,
+      gold_coins: profile.gold_coins + 150,
     };
 
     const updatedQuest: DailyQuest = {
@@ -117,13 +117,58 @@ export async function completeDailyMatchQuest(userId: string): Promise<ActionRes
 
     return {
       success: true,
-      message: 'أحسنت! تم إكمال مهمة اللعب اليومية بنجاح وحصلت على +30 عملة ذهبية! 🏆',
+      message: 'أحسنت! تم إكمال مهمة اللعب اليومية وحصلت على +150 عملة ذهبية! 🏆',
       data: updatedProfile,
     };
   } catch (err: any) {
     return {
       success: false,
       message: err.message || 'حدث خطأ أثناء معالجة إكمال المهمة اليومية.',
+    };
+  }
+}
+
+/**
+ * Server Action: claimCustomDailyQuest()
+ * Persists daily custom quest completion (Invite Friends, Play with Friends, Domino/Ludo, Win Streak)
+ * per day in the user's Supabase profile.
+ */
+export async function claimCustomDailyQuest(
+  userId: string,
+  questId: string,
+  rewardCoins: number,
+  questTitle: string
+): Promise<ActionResponse> {
+  try {
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const stamp = `dq_${questId}_${todayKey}`;
+    const profile = await getProfile(userId);
+    const unlocked = profile.unlocked_emotes || [];
+
+    if (unlocked.includes(stamp)) {
+      return {
+        success: false,
+        message: 'تم استلام مكافأة هذه المهمة اليوم بالفعل! ⏳',
+      };
+    }
+
+    const updatedProfile: Profile = {
+      ...profile,
+      gold_coins: profile.gold_coins + rewardCoins,
+      unlocked_emotes: [...unlocked, stamp],
+    };
+
+    await updateProfile(updatedProfile);
+
+    return {
+      success: true,
+      message: `🎉 مبروك! أتممت "${questTitle}" وحصلت على +${rewardCoins} 🪙!`,
+      data: updatedProfile,
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      message: err.message || 'حدث خطأ أثناء استلام مكافأة المهمة.',
     };
   }
 }
