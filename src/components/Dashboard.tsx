@@ -12,6 +12,7 @@ import LudoRoomModal, { LudoRoomConfig } from './LudoRoomModal';
 import CafeRoomModal, { CafeGameKey, CafeRoomConfig } from './CafeRoomModal';
 import QuickMatchModal, { QuickMatchGameKey, QuickMatchConfig } from './QuickMatchModal';
 import { LudoDiceIntro } from './LudoDiceIntro';
+import { DominoSplashIntro } from './DominoSplashIntro';
 import { GAMES_CONFIG } from '@/config/gamesConfig';
 import { getPlayerAvatar } from '@/lib/avatars';
 
@@ -59,6 +60,7 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
   const [ludoRoomConfig, setLudoRoomConfig] = useState<LudoRoomConfig | null>(null);
   const [showCafeRoomModal, setShowCafeRoomModal] = useState(false);
   const [showLudoIntro, setShowLudoIntro] = useState(false);
+  const [showDominoIntro, setShowDominoIntro] = useState(false);
   const [selectedCafeGameKey, setSelectedCafeGameKey] = useState<CafeGameKey>('ludo');
   const [cafeRoomConfig, setCafeRoomConfig] = useState<CafeRoomConfig | null>(null);
   const [showQuickMatchModal, setShowQuickMatchModal] = useState(false);
@@ -506,6 +508,8 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
       setSelectedCafeGameKey(cafeMap[gameId]);
       if (cafeMap[gameId] === 'ludo') {
         setShowLudoIntro(true);
+      } else if (cafeMap[gameId] === 'domino') {
+        setShowDominoIntro(true);
       } else {
         setShowCafeRoomModal(true);
       }
@@ -1624,6 +1628,18 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
         />
       )}
 
+      {/* Domino Dedicated Splash Intro ("دخلة الدومينو") */}
+      {showDominoIntro && (
+        <DominoSplashIntro
+          lang={lang}
+          isMuted={false}
+          onComplete={() => {
+            setShowDominoIntro(false);
+            setShowCafeRoomModal(true);
+          }}
+        />
+      )}
+
       {/* Cafe Games Unified Table & Room Selector Modal (Ludo, Domino, Backgammon, Chess, Uno, Estimation) */}
       {showCafeRoomModal && (
         <CafeRoomModal
@@ -1637,7 +1653,12 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
                   setShowCafeRoomModal(false);
                   setShowLudoIntro(true);
                 }
-              : undefined
+              : selectedCafeGameKey === 'domino'
+                ? () => {
+                    setShowCafeRoomModal(false);
+                    setShowDominoIntro(true);
+                  }
+                : undefined
           }
           addToast={addToast}
           lang={lang}
