@@ -892,10 +892,11 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
       const stake = cafeRoomConfig?.entryFee || 50;
       const prize = cafeRoomConfig?.prizeAmount || (stake * (players === 2 ? 1.9 : 3.8));
       const roomName = encodeURIComponent(cafeRoomConfig?.roomName || 'Cafe Table');
+      const shouldAutoStart = cafeRoomConfig?.subType !== 'random_match' && cafeRoomConfig?.subType !== 'local_pass_play';
       const matched = GAMES_CONFIG.find(g => g.key === activeGame);
       const base = matched?.embedUrl || `/games/${activeGame}`;
       const sep = base.includes('?') ? '&' : '?';
-      return `${base}${sep}userId=${p.id}&username=${encodeURIComponent(p.username)}&avatar=${encodeURIComponent(p.avatar_url || '')}&lang=${lang}&role=${role}&stake=${stake}&prize=${prize}&roomName=${roomName}&players=${players}&autoStart=true`;
+      return `${base}${sep}userId=${p.id}&username=${encodeURIComponent(p.username)}&avatar=${encodeURIComponent(p.avatar_url || '')}&lang=${lang}&role=${role}&stake=${stake}&prize=${prize}&roomName=${roomName}&players=${players}${shouldAutoStart ? '&autoStart=true' : ''}`;
     }
 
     const matched = GAMES_CONFIG.find(g => g.key === activeGame);
