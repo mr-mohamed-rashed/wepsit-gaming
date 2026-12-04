@@ -89,6 +89,29 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
     setShowGameModal(false);
   };
 
+  // Handle ?joinRoom=ROOM_ID&game=GAME_KEY invite links
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const joinRoom = params.get('joinRoom');
+    const game = params.get('game') as CafeGameKey | null;
+    if (joinRoom && game && ['ludo', 'domino', 'backgammon', 'chess', 'uno', 'estimation'].includes(game)) {
+      setSelectedCafeGameKey(game);
+      handleStartCafeGame({
+        roomId: joinRoom,
+        gameKey: game,
+        roomName: lang === 'ar' ? `غرفة دعوة (${joinRoom.slice(-6)})` : `Invited Room (${joinRoom.slice(-6)})`,
+        role: 'player',
+        playerCount: game === 'backgammon' || game === 'chess' ? 2 : 4,
+        entryFee: 50,
+        prizeAmount: game === 'backgammon' || game === 'chess' ? 95 : 190,
+        hostId: profile.id,
+        hostName: profile.username,
+        hostAvatar: profile.avatar_url || '',
+      });
+    }
+  }, []);
+
   // Restore active game session if page was refreshed or phone tab reloaded
   useEffect(() => {
     if (typeof window !== 'undefined') {

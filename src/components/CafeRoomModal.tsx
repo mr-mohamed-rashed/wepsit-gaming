@@ -222,6 +222,45 @@ export default function CafeRoomModal({
     }, 1000);
   };
 
+  const handleShareRoom = async (roomId: string, roomName: string, viaWhatsApp = false) => {
+    if (typeof window === 'undefined') return;
+    const shareUrl = `${window.location.origin}/?joinRoom=${encodeURIComponent(roomId)}&game=${gameKey}`;
+    const shareText =
+      lang === 'ar'
+        ? `🎮 تعال العب معايا ${meta.titleAr} في غرفة "${roomName}"!\n🔑 كود الغرفة: ${roomId}\n👇 ادخل من الرابط:`
+        : `🎮 Join me in ${meta.titleEn} room "${roomName}"!\n🔑 Room Code: ${roomId}\n👇 Join link:`;
+
+    if (viaWhatsApp) {
+      window.open(`https://wa.me/?text=${encodeURIComponent(`${shareText}\n${shareUrl}`)}`, '_blank');
+      return;
+    }
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'MYTHIC GAMES PORTAL',
+          text: shareText,
+          url: shareUrl,
+        });
+        return;
+      } catch {
+        // User cancelled or fallback to clipboard
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+      addToast(
+        lang === 'ar'
+          ? `✅ تم نسخ رابط الدعوة وكود الغرفة (${roomId})! ابعته لأصحابك`
+          : `✅ Invite link & code (${roomId}) copied!`,
+        'success'
+      );
+    } catch {
+      addToast(shareUrl, 'success');
+    }
+  };
+
   const handleCreateRoom = () => {
     const persistentId = getOwnerRoomId(profile.id, gameKey);
     const existingOwner = loadRoomLocal(profile.id, gameKey);
@@ -1103,12 +1142,12 @@ export default function CafeRoomModal({
                             </div>
                           </div>
 
-                          {/* 4. Action Button */}
-                          <div className="pt-0.5">
+                          {/* 4. Action Buttons: Enter + Share + WhatsApp */}
+                          <div className="pt-0.5 flex items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => handleJoinActiveRoom(room)}
-                              className={`w-full py-2.5 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md active:scale-98 ${
+                              className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md active:scale-98 ${
                                 amIOwnerCard
                                   ? 'bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-600 hover:from-amber-400 hover:to-yellow-300 text-slate-950 border border-amber-200 shadow-amber-950/50'
                                   : isInGame || isFull
@@ -1117,15 +1156,33 @@ export default function CafeRoomModal({
                               }`}
                             >
                               <span>{amIOwnerCard ? '👑' : isInGame || isFull ? '🎙️' : '🚪'}</span>
-                              <span>
+                              <span className="truncate">
                                 {amIOwnerCard
-                                  ? (lang === 'ar' ? 'ادخل غرفتك الآن (أنت صاحب الغرفة)' : 'Enter Your Room (Owner)')
+                                  ? (lang === 'ar' ? 'ادخل غرفتك الآن' : 'Enter Your Room')
                                   : isInGame
-                                  ? (lang === 'ar' ? 'دخول الغرفة (المباراة جارية - استمع بالمايك 🎙️)' : 'Enter Room (In Game - Spectate)')
+                                  ? (lang === 'ar' ? 'مشاهدة المباراة' : 'Spectate')
                                   : isFull
-                                  ? (lang === 'ar' ? 'دخول الغرفة (طاولة اللعب ممتلئة - استمع بالمايك 🎙️)' : 'Enter Room (Seats Full - Spectate)')
-                                  : (lang === 'ar' ? `دخول الغرفة للعب (الرهان: ${room.entryFee} 🪙)` : `Enter Room To Play (${room.entryFee} 🪙)`)}
+                                  ? (lang === 'ar' ? 'استمع بالمايك 🎙️' : 'Spectate')
+                                  : (lang === 'ar' ? `دخول (${room.entryFee} 🪙)` : `Join (${room.entryFee} 🪙)`)}
                               </span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => void handleShareRoom(room.id, lang === 'ar' ? room.nameAr : room.nameEn, false)}
+                              className="py-2.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs font-bold cursor-pointer transition shrink-0"
+                              title={lang === 'ar' ? 'نسخ رابط الدعوة والمشاركة' : 'Share Invite Link'}
+                            >
+                              📤
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => void handleShareRoom(room.id, lang === 'ar' ? room.nameAr : room.nameEn, true)}
+                              className="py-2.5 px-2.5 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/50 text-emerald-300 text-xs font-bold cursor-pointer transition shrink-0"
+                              title={lang === 'ar' ? 'مشاركة على واتساب' : 'Share on WhatsApp'}
+                            >
+                              💬
                             </button>
                           </div>
                         </div>
