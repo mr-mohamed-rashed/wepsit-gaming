@@ -68,6 +68,7 @@ export default function CafeRoomModal({
     lang === 'ar' ? 'أهلاً بكم في مجلسنا المتواضع.. متعة اللعب والدردشة الطيبة! 🎙️👑' : 'Welcome to our room! Enjoy the games and voice banter 🎙️👑'
   );
   const [selectedWallpaperId, setSelectedWallpaperId] = useState<string>('royal_gold');
+  const [showCustomize, setShowCustomize] = useState<boolean>(false);
 
   // Room Settings Modal State
   const [showRoomSettingsModal, setShowRoomSettingsModal] = useState<boolean>(false);
@@ -530,6 +531,86 @@ export default function CafeRoomModal({
           /* Normal Configuration & Tabs */
           <div className="p-3.5 sm:p-5 overflow-y-auto space-y-4 flex-1">
 
+            {/* Quick Play Modes Bar: Random Online + Local Same-Device + Create Room */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button
+                type="button"
+                onClick={() =>
+                  startEntryFlow({
+                    roomId: `random-${gameKey}-${Math.floor(Date.now() / 60000)}`,
+                    gameKey,
+                    roomName: lang === 'ar' ? `تحدي عشوائي — ${meta.titleAr}` : `Random Match — ${meta.titleEn}`,
+                    role: 'player',
+                    playerCount: meta.defaultPlayers,
+                    entryFee: 50,
+                    prizeAmount: 50 * (meta.defaultPlayers === 2 ? 1.9 : 3.8),
+                    subType: 'random_match',
+                    hostId: profile.id,
+                    hostName: profile.username,
+                    hostAvatar: getPlayerAvatar(profile.username, profile.avatar_url),
+                  })
+                }
+                className="p-3 rounded-2xl bg-gradient-to-r from-cyan-600/30 to-blue-600/30 hover:from-cyan-500/40 hover:to-blue-500/40 border border-cyan-400/50 text-right flex items-center justify-between gap-2 transition-all cursor-pointer active:scale-[0.98]"
+              >
+                <div>
+                  <div className="text-xs sm:text-sm font-black text-cyan-200">
+                    ⚡ {lang === 'ar' ? 'لعب عشوائي الآن' : 'Quick Random Match'}
+                  </div>
+                  <div className="text-[10px] text-slate-300">
+                    {lang === 'ar' ? 'ضد لاعب أونلاين (50 🪙)' : 'Vs online player (50 🪙)'}
+                  </div>
+                </div>
+                <span className="text-xl">⚡</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  onStartGame({
+                    roomId: `local-${gameKey}-${Date.now()}`,
+                    gameKey,
+                    roomName: lang === 'ar' ? 'لعب محلي (نفس الجهاز)' : 'Local Pass & Play',
+                    role: 'player',
+                    playerCount: meta.defaultPlayers,
+                    entryFee: 0,
+                    prizeAmount: 0,
+                    subType: 'local_pass_play',
+                    isHost: true,
+                    hostId: profile.id,
+                    hostName: profile.username,
+                    hostAvatar: getPlayerAvatar(profile.username, profile.avatar_url),
+                  })
+                }
+                className="p-3 rounded-2xl bg-gradient-to-r from-emerald-600/25 to-teal-600/25 hover:from-emerald-500/35 hover:to-teal-500/35 border border-emerald-400/45 text-right flex items-center justify-between gap-2 transition-all cursor-pointer active:scale-[0.98]"
+              >
+                <div>
+                  <div className="text-xs sm:text-sm font-black text-emerald-200">
+                    📱 {lang === 'ar' ? 'لعب على نفس الجهاز' : 'Local Same Device'}
+                  </div>
+                  <div className="text-[10px] text-slate-300">
+                    {lang === 'ar' ? 'أنت وأصحابك مجاناً' : 'Pass & Play (Free)'}
+                  </div>
+                </div>
+                <span className="text-xl">📱</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTab('create')}
+                className="p-3 rounded-2xl bg-gradient-to-r from-amber-500/25 to-orange-600/25 hover:from-amber-500/35 hover:to-orange-500/35 border border-amber-400/50 text-right flex items-center justify-between gap-2 transition-all cursor-pointer active:scale-[0.98]"
+              >
+                <div>
+                  <div className="text-xs sm:text-sm font-black text-amber-200">
+                    👑 {lang === 'ar' ? 'إنشاء غرفة سريعة' : 'Create Quick Room'}
+                  </div>
+                  <div className="text-[10px] text-slate-300">
+                    {lang === 'ar' ? 'ادعُ أصدقاءك أو استقبل لاعبين' : 'Invite friends or host'}
+                  </div>
+                </div>
+                <span className="text-xl">👑</span>
+              </button>
+            </div>
+
             {/* Main Tabs: Active Live Rooms vs Create Room */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
               <div className="flex gap-2">
@@ -583,99 +664,110 @@ export default function CafeRoomModal({
               </div>
             </div>
 
-            {/* TAB 1: CREATE TABLE - WITH FULL WALLPAPERS GALLERY */}
+            {/* TAB 1: STREAMLINED CREATE TABLE */}
             {tab === 'create' && (
               <div className="space-y-4">
-                {/* 1. Room Name & Announcement */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                      <span>👑</span>
-                      <span>{lang === 'ar' ? 'اسم الغرفة / المجلس:' : 'Room Name:'}</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={roomNameInput}
-                      onChange={(e) => setRoomNameInput(e.target.value)}
-                      maxLength={40}
-                      className="w-full bg-slate-950/80 border border-slate-700/80 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-amber-400 transition-all font-medium"
-                      placeholder={lang === 'ar' ? 'اكتب اسم الغرفة...' : 'Enter room name...'}
-                    />
-                  </div>
+                <button
+                  type="button"
+                  onClick={() => setShowCustomize((v) => !v)}
+                  className="w-full py-2 px-3.5 rounded-xl bg-slate-950/70 hover:bg-slate-900 border border-slate-800 text-xs font-bold text-slate-300 flex items-center justify-between cursor-pointer transition"
+                >
+                  <span>🎨 {lang === 'ar' ? 'تخصيص اسم الغرفة والخلفية والإعلان (اختياري)' : 'Customize Name, Wallpaper & Greeting (Optional)'}</span>
+                  <span className="text-amber-400">{showCustomize ? '▲' : '▼'}</span>
+                </button>
 
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                      <span>🎙️</span>
-                      <span>{lang === 'ar' ? 'رسالة الترحيب وإعلان الغرفة:' : 'Welcome Announcement:'}</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={roomAnnouncementInput}
-                      onChange={(e) => setRoomAnnouncementInput(e.target.value)}
-                      maxLength={80}
-                      className="w-full bg-slate-950/80 border border-slate-700/80 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-amber-400 transition-all font-medium"
-                      placeholder={lang === 'ar' ? 'اكتب رسالة لرواد الغرفة والمتفرجين...' : 'Welcome message for players and spectators...'}
-                    />
-                  </div>
-                </div>
+                {showCustomize && (
+                  <div className="space-y-4 p-3 rounded-2xl bg-slate-950/40 border border-slate-800/80">
+                    {/* 1. Room Name & Announcement */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                          <span>👑</span>
+                          <span>{lang === 'ar' ? 'اسم الغرفة / المجلس:' : 'Room Name:'}</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={roomNameInput}
+                          onChange={(e) => setRoomNameInput(e.target.value)}
+                          maxLength={40}
+                          className="w-full bg-slate-950/80 border border-slate-700/80 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-amber-400 transition-all font-medium"
+                          placeholder={lang === 'ar' ? 'اكتب اسم الغرفة...' : 'Enter room name...'}
+                        />
+                      </div>
 
-                {/* 2. Room Wallpaper / Theme Selector (خلفيات رومات الدردشة) */}
-                <div className="space-y-2">
-                  <div className="flex justify-between items-center text-xs">
-                    <label className="font-bold text-slate-300 flex items-center gap-1.5">
-                      <span>🎨</span>
-                      <span>{lang === 'ar' ? 'اختر خلفية وثيم الروم (مثل برامج الدردشة والقهوة):' : 'Choose Room Wallpaper & Theme:'}</span>
-                    </label>
-                    <span className="text-[11px] text-amber-400 font-bold">
-                      {getRoomWallpaper(selectedWallpaperId).nameAr}
-                    </span>
-                  </div>
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                          <span>🎙️</span>
+                          <span>{lang === 'ar' ? 'رسالة الترحيب وإعلان الغرفة:' : 'Welcome Announcement:'}</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={roomAnnouncementInput}
+                          onChange={(e) => setRoomAnnouncementInput(e.target.value)}
+                          maxLength={80}
+                          className="w-full bg-slate-950/80 border border-slate-700/80 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-amber-400 transition-all font-medium"
+                          placeholder={lang === 'ar' ? 'اكتب رسالة لرواد الغرفة والمتفرجين...' : 'Welcome message for players and spectators...'}
+                        />
+                      </div>
+                    </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-h-[220px] overflow-y-auto p-1 border border-slate-800/80 rounded-2xl bg-slate-950/60">
-                    {ROOM_WALLPAPERS.map((wp) => {
-                      const isSelected = selectedWallpaperId === wp.id;
-                      return (
-                        <div
-                          key={wp.id}
-                          onClick={() => setSelectedWallpaperId(wp.id)}
-                          className={`group relative rounded-xl overflow-hidden cursor-pointer border-2 transition-all p-2 flex flex-col justify-between aspect-[16/10] bg-slate-900 ${
-                            isSelected
-                              ? 'border-amber-400 ring-2 ring-amber-400/40 shadow-[0_0_20px_rgba(245,158,11,0.4)]'
-                              : 'border-slate-800 hover:border-slate-600 opacity-80 hover:opacity-100'
-                          }`}
-                        >
-                          <img
-                            src={wp.image}
-                            alt={wp.nameAr}
-                            className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                          />
-                          <div className={`absolute inset-0 bg-gradient-to-t ${wp.themeGradient} opacity-85 group-hover:opacity-75 transition-opacity`} />
+                    {/* 2. Room Wallpaper / Theme Selector */}
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-center text-xs">
+                        <label className="font-bold text-slate-300 flex items-center gap-1.5">
+                          <span>🎨</span>
+                          <span>{lang === 'ar' ? 'اختر خلفية وثيم الروم:' : 'Choose Room Wallpaper & Theme:'}</span>
+                        </label>
+                        <span className="text-[11px] text-amber-400 font-bold">
+                          {getRoomWallpaper(selectedWallpaperId).nameAr}
+                        </span>
+                      </div>
 
-                          {/* Wallpaper Card Header */}
-                          <div className="relative z-10 flex justify-between items-start">
-                            <span className="text-sm sm:text-base filter drop-shadow">{wp.icon}</span>
-                            <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-slate-950/80 border border-white/20 text-white">
-                              {wp.tagAr}
-                            </span>
-                          </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-h-[200px] overflow-y-auto p-1 border border-slate-800/80 rounded-2xl bg-slate-950/60">
+                        {ROOM_WALLPAPERS.map((wp) => {
+                          const isSelected = selectedWallpaperId === wp.id;
+                          return (
+                            <div
+                              key={wp.id}
+                              onClick={() => setSelectedWallpaperId(wp.id)}
+                              className={`group relative rounded-xl overflow-hidden cursor-pointer border-2 transition-all p-2 flex flex-col justify-between aspect-[16/10] bg-slate-900 ${
+                                isSelected
+                                  ? 'border-amber-400 ring-2 ring-amber-400/40 shadow-[0_0_20px_rgba(245,158,11,0.4)]'
+                                  : 'border-slate-800 hover:border-slate-600 opacity-80 hover:opacity-100'
+                              }`}
+                            >
+                              <img
+                                src={wp.image}
+                                alt={wp.nameAr}
+                                className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                              />
+                              <div className={`absolute inset-0 bg-gradient-to-t ${wp.themeGradient} opacity-85 group-hover:opacity-75 transition-opacity`} />
 
-                          {/* Wallpaper Card Footer */}
-                          <div className="relative z-10">
-                            <div className="text-[11px] font-black text-white line-clamp-1 group-hover:text-amber-300 transition-colors">
-                              {wp.nameAr}
-                            </div>
-                            {isSelected && (
-                              <div className="text-[9px] text-amber-300 font-bold flex items-center gap-1 mt-0.5">
-                                <span>✓</span>
-                                <span>{lang === 'ar' ? 'الخلفية المختارة' : 'Selected'}</span>
+                              <div className="relative z-10 flex justify-between items-start">
+                                <span className="text-sm sm:text-base filter drop-shadow">{wp.icon}</span>
+                                <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-slate-950/80 border border-white/20 text-white">
+                                  {wp.tagAr}
+                                </span>
                               </div>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
+
+                              <div className="relative z-10">
+                                <div className="text-[11px] font-black text-white line-clamp-1 group-hover:text-amber-300 transition-colors">
+                                  {wp.nameAr}
+                                </div>
+                                {isSelected && (
+                                  <div className="text-[9px] text-amber-300 font-bold flex items-center gap-1 mt-0.5">
+                                    <span>✓</span>
+                                    <span>{lang === 'ar' ? 'الخلفية المختارة' : 'Selected'}</span>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* 3. Table Stake / Entry Fee */}
                 <div className="space-y-1.5">
@@ -777,7 +869,7 @@ export default function CafeRoomModal({
                     ),
                   ].map((room) => {
                     const amIOwnerCard =
-                      gameKey === 'ludo' && (room.hostId === profile.id || room.id === getOwnerRoomId(profile.id));
+                      room.hostId === profile.id || room.id === getOwnerRoomId(profile.id, gameKey);
                     const isFull = room.currentPlayers >= room.playerCount;
                     const isInGame = room.status === 'in_game';
                     const wp = getRoomWallpaper(room.backgroundId);
