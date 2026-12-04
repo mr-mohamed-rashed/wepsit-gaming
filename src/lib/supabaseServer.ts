@@ -152,15 +152,33 @@ export async function getDailyQuest(userId: string): Promise<DailyQuest> {
 export async function updateProfile(profile: Profile): Promise<void> {
   const client = supabaseAdmin || supabaseClient;
   if (isRealSupabaseConfigured && client) {
-    const { error } = await client
+    const payload: Record<string, any> = {
+      username: profile.username,
+      avatar_url: profile.avatar_url,
+      gold_coins: profile.gold_coins,
+      wins: profile.wins,
+      losses: profile.losses,
+      unlocked_emotes: profile.unlocked_emotes,
+    };
+    if (profile.equipped_items !== undefined) {
+      payload.equipped_items = profile.equipped_items;
+    }
+
+    let { error } = await client
       .from('profiles')
-      .update({
-        gold_coins: profile.gold_coins,
-        wins: profile.wins,
-        losses: profile.losses,
-        unlocked_emotes: profile.unlocked_emotes,
-      })
+      .update(payload)
       .eq('id', profile.id);
+
+    // Fallback if equipped_items column hasn't been added to Supabase yet
+    if (error && payload.equipped_items !== undefined) {
+      delete payload.equipped_items;
+      const retry = await client
+        .from('profiles')
+        .update(payload)
+        .eq('id', profile.id);
+      error = retry.error;
+    }
+
     if (error) {
       console.error('[Supabase updateProfile Error]:', error);
       throw new Error(error.message);
