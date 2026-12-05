@@ -421,7 +421,7 @@ export function MythicSplashScreenIntro({
               src="/brand/mythic_portal_splash.png"
               alt="MYTHIC GAMES PORTAL"
               onError={() => setImgFailed(true)}
-              className="w-[96vw] sm:w-[88vw] max-w-[540px] h-auto mx-auto object-contain block drop-shadow-[0_0_32px_rgba(56,189,248,0.45)]"
+              className="w-[86vw] sm:w-[76vw] max-w-[460px] max-h-[52vh] h-auto mx-auto object-contain block drop-shadow-[0_0_32px_rgba(56,189,248,0.45)]"
             />
           ) : (
             <div className="relative px-6 py-4 rounded-3xl border border-amber-400/45 bg-[#070913]/65 backdrop-blur-sm shadow-[0_0_50px_rgba(56,189,248,0.28)] overflow-hidden">
