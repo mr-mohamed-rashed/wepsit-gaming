@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { Profile } from '@/lib/supabase';
-import { joinQuickMatchQueue } from '@/lib/rooms';
+import { joinQuickMatchQueue, formatGameInviteMessage } from '@/lib/rooms';
 
 export type QuickMatchGameKey = 'billiards' | 'cyber-arena' | 'fighter';
 
@@ -406,13 +406,11 @@ export default function QuickMatchModal({
                 <button
                   type="button"
                   onClick={async () => {
-                    const url = typeof window !== 'undefined' ? window.location.origin : '';
-                    const text = lang === 'ar'
-                      ? `🎮 تعال العب معايا ${gameKey}! كود الطاولة: ${inviteCode}\n${url}`
-                      : `🎮 Join me in ${gameKey}! Table code: ${inviteCode}\n${url}`;
+                    const url = typeof window !== 'undefined' ? `${window.location.origin}/?r=${encodeURIComponent(inviteCode)}` : '';
+                    const text = formatGameInviteMessage(gameKey, inviteCode, url, lang);
                     if (navigator.share) {
                       try {
-                        await navigator.share({ title: 'MYTHIC GAMES PORTAL', text, url });
+                        await navigator.share({ title: meta.titleAr, text, url });
                         return;
                       } catch {}
                     }

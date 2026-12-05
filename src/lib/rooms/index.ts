@@ -12,9 +12,12 @@ export { joinRoom } from './roomConnection';
 export { joinQuickMatchQueue, type QuickMatchStatus } from './quickMatch';
 export {
   getOwnerRoomId,
+  generateShortRoomCode,
+  formatGameInviteMessage,
   loadRoomLocal,
   saveRoomLocal,
   fetchRoomFromServer,
+  fetchRoomByCode,
   saveRoomToServer,
 } from './roomPersistence';
 export { calculateRoomLevel, syncEconomyToServer } from './roomEconomy';

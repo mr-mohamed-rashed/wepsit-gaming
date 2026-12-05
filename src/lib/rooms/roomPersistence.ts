@@ -8,6 +8,42 @@
 import { getRoomClient } from './roomClient';
 import type { GameKey, PersistentRoom } from './types';
 
+const SHORT_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+/** Generate a short 5-character uppercase alphanumeric room code (e.g. A7X9K). */
+export function generateShortRoomCode(): string {
+  let code = '';
+  for (let i = 0; i < 5; i += 1) {
+    code += SHORT_CODE_CHARS.charAt(Math.floor(Math.random() * SHORT_CODE_CHARS.length));
+  }
+  return code;
+}
+
+const GAME_INVITE_STYLES: Record<string, { icon: string; nameAr: string; nameEn: string }> = {
+  ludo: { icon: '🎲', nameAr: 'لودو اسبارك', nameEn: 'Ludo Spark' },
+  domino: { icon: '🁣', nameAr: 'دومينو', nameEn: 'Domino' },
+  backgammon: { icon: '🪵', nameAr: 'طاولة', nameEn: 'Backgammon' },
+  chess: { icon: '♟️', nameAr: 'شطرنج', nameEn: 'Chess' },
+  uno: { icon: '🃏', nameAr: 'أونو', nameEn: 'UNO' },
+  estimation: { icon: '🂡', nameAr: 'استيميشن', nameEn: 'Estimation' },
+  billiards: { icon: '🎱', nameAr: 'بلياردو', nameEn: 'Billiards' },
+  'cyber-arena': { icon: '⚔️', nameAr: 'سايبر أرينا', nameEn: 'Cyber Arena' },
+  fighter: { icon: '🥊', nameAr: 'قتال الأبطال', nameEn: 'Hero Fighter' },
+};
+
+/** Build a short, game-specific invite message with room code and clean link. */
+export function formatGameInviteMessage(
+  gameKey: string,
+  roomCode: string,
+  shareUrl: string,
+  lang: 'ar' | 'en' = 'ar'
+): string {
+  const style = GAME_INVITE_STYLES[gameKey] || { icon: '🎮', nameAr: gameKey, nameEn: gameKey };
+  return lang === 'ar'
+    ? `${style.icon} تعال العب معايا ${style.nameAr}! كود الغرفة: ${roomCode}\n${shareUrl}`
+    : `${style.icon} Join me in ${style.nameEn}! Room Code: ${roomCode}\n${shareUrl}`;
+}
+
 // ─── Owner Room ID (Unified: 1 personal room per user across all devices & modes) ───
 export function getOwnerRoomId(ownerId: string, _gameKey: GameKey = 'voice_chat'): string {
   const safeId = (ownerId || 'guest').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 20) || 'guest';
@@ -108,6 +144,62 @@ export async function fetchRoomFromServer(
     // Fallback to local
   }
   return localRaw;
+}
+
+export async function fetchRoomByCode(roomCode: string): Promise<{
+  id: string;
+  gameKey: GameKey;
+  name?: string;
+  hostId?: string;
+  hostName?: string;
+  hostAvatar?: string;
+  stake?: number;
+  maxPlayers?: number;
+  currentPlayers?: number;
+  isOpen?: boolean;
+  winRule?: 'first' | 'all';
+} | null> {
+  const client = getRoomClient();
+  if (!client) return null;
+  try {
+    const res = await client.from('game_rooms').select('*').eq('id', roomCode).maybeSingle();
+    if (!res.error && res.data) {
+      const d = res.data;
+      return {
+        id: String(d.id),
+        gameKey: (d.game_key || 'ludo') as GameKey,
+        name: d.name,
+        hostId: String(d.host_id || ''),
+        hostName: d.host_name,
+        hostAvatar: d.host_avatar || '',
+        stake: Number(d.stake || 50),
+        maxPlayers: Number(d.max_players || 4),
+        currentPlayers: Number(d.current_players || 1),
+        isOpen: d.is_open !== false,
+        winRule: d.win_rule === 'first' ? 'first' : 'all',
+      };
+    }
+    const ludoRes = await client.from('ludo_rooms').select('*').eq('id', roomCode).maybeSingle();
+    if (!ludoRes.error && ludoRes.data) {
+      const d = ludoRes.data;
+      return {
+        id: String(d.id),
+        gameKey: 'ludo',
+        name: d.name,
+        hostId: String(d.host_id || ''),
+        hostName: d.host_name,
+        hostAvatar: d.host_avatar || '',
+        stake: Number(d.stake || 50),
+        maxPlayers: Number(d.max_players || 4),
+        currentPlayers: Number(d.current_players || 1),
+        isOpen: d.is_open !== false,
+        winRule: d.win_rule === 'first' ? 'first' : 'all',
+      };
+    }
+  } catch {
+    // Ignore
+  }
+  return null;
 }
 
 export async function saveRoomToServer(room: PersistentRoom) {

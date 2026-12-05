@@ -18,6 +18,7 @@ import { DominoSplashIntro } from './DominoSplashIntro';
 import { ProfileEditModal } from './ProfileEditModal';
 import { GAMES_CONFIG } from '@/config/gamesConfig';
 import { getPlayerAvatar } from '@/lib/avatars';
+import { fetchRoomByCode, formatGameInviteMessage } from '@/lib/rooms';
 
 interface DashboardProps {
   profile: Profile;
@@ -93,27 +94,41 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
     setShowGameModal(false);
   };
 
-  // Handle ?joinRoom=ROOM_ID&game=GAME_KEY invite links
+  // Handle ?r=CODE (and legacy ?joinRoom=ROOM_ID&game=GAME_KEY) invite links
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
-    const joinRoom = params.get('joinRoom');
-    const game = params.get('game') as CafeGameKey | null;
-    if (joinRoom && game && ['ludo', 'domino', 'backgammon', 'chess', 'uno', 'estimation'].includes(game)) {
-      setSelectedCafeGameKey(game);
-      handleStartCafeGame({
-        roomId: joinRoom,
-        gameKey: game,
-        roomName: lang === 'ar' ? `غرفة دعوة (${joinRoom.slice(-6)})` : `Invited Room (${joinRoom.slice(-6)})`,
-        role: 'player',
-        playerCount: game === 'backgammon' || game === 'chess' ? 2 : 4,
-        entryFee: 50,
-        prizeAmount: game === 'backgammon' || game === 'chess' ? 95 : 190,
-        hostId: profile.id,
-        hostName: profile.username,
-        hostAvatar: profile.avatar_url || '',
-      });
-    }
+    const inviteCode = (params.get('r') || params.get('joinRoom'))?.trim();
+    if (!inviteCode) return;
+    const gameParam = (params.get('g') || params.get('game')) as CafeGameKey | null;
+
+    const resolveInvite = async () => {
+      const meta = await fetchRoomByCode(inviteCode);
+      if (meta && (meta.isOpen === false || (typeof meta.currentPlayers === 'number' && typeof meta.maxPlayers === 'number' && meta.currentPlayers >= meta.maxPlayers))) {
+        addToast(lang === 'ar' ? `⚠️ الغرفة (${inviteCode}) ممتلئة أو مغلقة حالياً!` : `⚠️ Room (${inviteCode}) is full or closed!`, 'warning');
+        window.history.replaceState({}, '', window.location.pathname);
+        return;
+      }
+      const game = (gameParam || meta?.gameKey || 'ludo') as CafeGameKey;
+      if (['ludo', 'domino', 'backgammon', 'chess', 'uno', 'estimation'].includes(game)) {
+        const players = meta?.maxPlayers || (game === 'backgammon' || game === 'chess' ? 2 : 4);
+        const stake = meta?.stake ?? 50;
+        setSelectedCafeGameKey(game);
+        handleStartCafeGame({
+          roomId: inviteCode,
+          gameKey: game,
+          roomName: meta?.name || (lang === 'ar' ? `غرفة دعوة (${inviteCode})` : `Invited Room (${inviteCode})`),
+          role: 'player',
+          playerCount: players,
+          entryFee: stake,
+          prizeAmount: stake * (players === 2 ? 1.9 : 3.8),
+          hostId: meta?.hostId || profile.id,
+          hostName: meta?.hostName || profile.username,
+          hostAvatar: meta?.hostAvatar || profile.avatar_url || '',
+        });
+      }
+    };
+    void resolveInvite();
   }, []);
 
   // Restore active game session if page was refreshed or phone tab reloaded
@@ -745,9 +760,11 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
       if (data.type === 'SHARE_INVITE') {
         const portalOrigin = typeof window !== 'undefined' ? window.location.origin : '';
         const inviteUrl = data.roomId
-          ? `${portalOrigin}/?joinRoom=${encodeURIComponent(data.roomId)}&game=${encodeURIComponent(data.gameKey || 'ludo')}`
+          ? `${portalOrigin}/?r=${encodeURIComponent(data.roomId)}`
           : (data.url || portalOrigin);
-        const shareText = data.text || (lang === 'ar' ? '🎮 تعال العب معايا على MYTHIC GAMES PORTAL!' : '🎮 Join my game!');
+        const shareText = data.roomId
+          ? formatGameInviteMessage(data.gameKey || 'ludo', data.roomId, inviteUrl, lang)
+          : (data.text || (lang === 'ar' ? `🎮 تعال العب معايا على MYTHIC GAMES PORTAL!\n${inviteUrl}` : `🎮 Join my game!\n${inviteUrl}`));
         if (typeof navigator !== 'undefined' && navigator.share) {
           try {
             await navigator.share({
@@ -761,10 +778,10 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
           }
         }
         try {
-          await navigator.clipboard.writeText(`${shareText}\n${inviteUrl}`);
+          await navigator.clipboard.writeText(shareText);
           addToast(lang === 'ar' ? '✅ تم نسخ رابط الدعوة! يمكنك إرساله في واتساب أو ماسنجر' : '✅ Invite link copied!', 'success');
         } catch {
-          window.open(`https://wa.me/?text=${encodeURIComponent(`${shareText}\n${inviteUrl}`)}`, '_blank');
+          window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank');
         }
       }
 

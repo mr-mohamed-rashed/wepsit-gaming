@@ -7,6 +7,8 @@ import {
   LobbyRoom,
   PersistentRoom,
   getOwnerRoomId,
+  generateShortRoomCode,
+  formatGameInviteMessage,
   loadRoomLocal,
   fetchRoomFromServer,
   saveRoomToServer,
@@ -224,21 +226,18 @@ export default function CafeRoomModal({
 
   const handleShareRoom = async (roomId: string, roomName: string, viaWhatsApp = false) => {
     if (typeof window === 'undefined') return;
-    const shareUrl = `${window.location.origin}/?joinRoom=${encodeURIComponent(roomId)}&game=${gameKey}`;
-    const shareText =
-      lang === 'ar'
-        ? `🎮 تعال العب معايا ${meta.titleAr} في غرفة "${roomName}"!\n🔑 كود الغرفة: ${roomId}\n👇 ادخل من الرابط:`
-        : `🎮 Join me in ${meta.titleEn} room "${roomName}"!\n🔑 Room Code: ${roomId}\n👇 Join link:`;
+    const shareUrl = `${window.location.origin}/?r=${encodeURIComponent(roomId)}`;
+    const shareText = formatGameInviteMessage(gameKey, roomId, shareUrl, lang);
 
     if (viaWhatsApp) {
-      window.open(`https://wa.me/?text=${encodeURIComponent(`${shareText}\n${shareUrl}`)}`, '_blank');
+      window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank');
       return;
     }
 
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'MYTHIC GAMES PORTAL',
+          title: gameKey === 'ludo' ? 'لودو اسبارك | Ludo Spark' : meta.titleAr,
           text: shareText,
           url: shareUrl,
         });
@@ -249,7 +248,7 @@ export default function CafeRoomModal({
     }
 
     try {
-      await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+      await navigator.clipboard.writeText(shareText);
       addToast(
         lang === 'ar'
           ? `✅ تم نسخ رابط الدعوة وكود الغرفة (${roomId})! ابعته لأصحابك`
@@ -577,9 +576,26 @@ export default function CafeRoomModal({
                   {/* Card 1: Random Online Match (Cyan/Blue Neon) */}
                   <button
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
+                      const shortCode = generateShortRoomCode();
+                      void saveRoomToServer({
+                        id: shortCode,
+                        gameKey,
+                        name: lang === 'ar' ? `تحدي عشوائي — ${meta.titleAr}` : `Random Match — ${meta.titleEn}`,
+                        hostId: profile.id,
+                        hostName: profile.username,
+                        hostAvatar: getPlayerAvatar(profile.username, profile.avatar_url),
+                        stake: 50,
+                        maxPlayers: meta.defaultPlayers,
+                        isOpen: true,
+                        roomLevel: 1,
+                        roomXp: 0,
+                        roomMatches: 0,
+                        bannedIds: [],
+                        updatedAt: Date.now(),
+                      });
                       startEntryFlow({
-                        roomId: `random-${gameKey}-${Math.floor(Date.now() / 60000)}`,
+                        roomId: shortCode,
                         gameKey,
                         roomName: lang === 'ar' ? `تحدي عشوائي — ${meta.titleAr}` : `Random Match — ${meta.titleEn}`,
                         role: 'player',
@@ -590,8 +606,8 @@ export default function CafeRoomModal({
                         hostId: profile.id,
                         hostName: profile.username,
                         hostAvatar: getPlayerAvatar(profile.username, profile.avatar_url),
-                      })
-                    }
+                      });
+                    }}
                     className="group relative min-h-[170px] sm:min-h-[190px] rounded-2xl p-5 bg-gradient-to-b from-[#0d1f52] via-[#091538] to-[#060b1f] border-2 border-cyan-400/80 shadow-[0_0_28px_rgba(34,211,238,0.3)] hover:shadow-[0_0_40px_rgba(34,211,238,0.55)] hover:-translate-y-1 transition-all duration-300 flex flex-col items-center justify-center text-center gap-3 overflow-hidden cursor-pointer active:scale-[0.98]"
                   >
                     <div className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 w-36 h-20 rounded-full bg-cyan-400/35 blur-2xl group-hover:bg-cyan-300/50 transition-all" />
