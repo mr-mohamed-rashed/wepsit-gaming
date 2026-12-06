@@ -40,7 +40,29 @@ EXCEPTION WHEN duplicate_object THEN
   NULL;
 END $$;
 
--- 2. Ensure ludo_rooms has all needed columns for direct invite joins
+-- 2. Ensure ludo_rooms exists with all needed columns for direct invite joins
+CREATE TABLE IF NOT EXISTS public.ludo_rooms (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  host_id TEXT NOT NULL,
+  host_name TEXT NOT NULL,
+  host_avatar TEXT DEFAULT ''::TEXT,
+  stake INTEGER NOT NULL DEFAULT 50,
+  max_players INTEGER NOT NULL DEFAULT 4,
+  pieces_count INTEGER NOT NULL DEFAULT 4,
+  win_rule TEXT NOT NULL DEFAULT 'all',
+  status TEXT NOT NULL DEFAULT 'waiting',
+  current_players INTEGER NOT NULL DEFAULT 1,
+  is_open BOOLEAN NOT NULL DEFAULT true,
+  room_level INTEGER NOT NULL DEFAULT 1,
+  room_xp INTEGER NOT NULL DEFAULT 0,
+  room_matches INTEGER NOT NULL DEFAULT 0,
+  banned_ids TEXT[] NOT NULL DEFAULT '{}'::TEXT[],
+  background_id TEXT DEFAULT 'classic'::TEXT,
+  announcement TEXT DEFAULT ''::TEXT,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
 ALTER TABLE public.ludo_rooms ADD COLUMN IF NOT EXISTS background_id TEXT DEFAULT 'classic'::TEXT;
 ALTER TABLE public.ludo_rooms ADD COLUMN IF NOT EXISTS announcement TEXT DEFAULT ''::TEXT;
 ALTER TABLE public.ludo_rooms ADD COLUMN IF NOT EXISTS pieces_count INTEGER NOT NULL DEFAULT 4;
@@ -48,6 +70,26 @@ ALTER TABLE public.ludo_rooms ADD COLUMN IF NOT EXISTS win_rule TEXT NOT NULL DE
 ALTER TABLE public.ludo_rooms ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'waiting';
 ALTER TABLE public.ludo_rooms ADD COLUMN IF NOT EXISTS current_players INTEGER NOT NULL DEFAULT 1;
 ALTER TABLE public.ludo_rooms ADD COLUMN IF NOT EXISTS is_open BOOLEAN NOT NULL DEFAULT true;
+
+ALTER TABLE public.ludo_rooms ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Public read ludo_rooms" ON public.ludo_rooms;
+CREATE POLICY "Public read ludo_rooms"
+  ON public.ludo_rooms FOR SELECT
+  USING (true);
+
+DROP POLICY IF EXISTS "Public manage ludo_rooms" ON public.ludo_rooms;
+CREATE POLICY "Public manage ludo_rooms"
+  ON public.ludo_rooms FOR ALL
+  USING (true)
+  WITH CHECK (true);
+
+DO $$
+BEGIN
+  ALTER PUBLICATION supabase_realtime ADD TABLE public.ludo_rooms;
+EXCEPTION WHEN duplicate_object THEN
+  NULL;
+END $$;
 
 -- 3. Ensure game_rooms exists for all games
 CREATE TABLE IF NOT EXISTS public.game_rooms (
