@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { Profile } from '@/lib/supabase';
-import { joinQuickMatchQueue, buildInvitePayload } from '@/lib/rooms';
+import { joinQuickMatchQueue, buildInvitePayload, saveInviteToServer } from '@/lib/rooms';
 import InviteCardModal, { InviteCardData } from './InviteCardModal';
 
 export type QuickMatchGameKey = 'billiards' | 'cyber-arena' | 'fighter';
@@ -409,11 +409,23 @@ export default function QuickMatchModal({
                   type="button"
                   onClick={() => {
                     if (typeof window === 'undefined') return;
+                    const roomName = lang === 'ar' ? `طاولة ${profile.username}` : `${profile.username}'s Table`;
+                    void saveInviteToServer({
+                      code: inviteCode,
+                      roomId: inviteCode,
+                      gameKey,
+                      roomName,
+                      hostId: profile.id,
+                      hostName: profile.username,
+                      hostAvatar: profile.avatar_url || '',
+                      stake,
+                      maxPlayers: 2,
+                    });
                     const payload = buildInvitePayload({
                       origin: window.location.origin,
                       roomId: inviteCode,
                       gameKey,
-                      roomName: lang === 'ar' ? `طاولة ${profile.username}` : `${profile.username}'s Table`,
+                      roomName,
                       hostName: profile.username,
                       hostAvatar: profile.avatar_url || '',
                       stake,

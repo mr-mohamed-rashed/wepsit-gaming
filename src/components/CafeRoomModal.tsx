@@ -10,6 +10,7 @@ import {
   generateShortRoomCode,
   formatGameInviteMessage,
   buildInvitePayload,
+  saveInviteToServer,
   loadRoomLocal,
   fetchRoomFromServer,
   saveRoomToServer,
@@ -230,6 +231,17 @@ export default function CafeRoomModal({
 
   const handleShareRoom = async (roomId: string, roomName: string, viaWhatsApp = false) => {
     if (typeof window === 'undefined') return;
+    void saveInviteToServer({
+      code: roomId,
+      roomId,
+      gameKey,
+      roomName,
+      hostId: profile.id,
+      hostName: profile.username,
+      hostAvatar: profile.avatar_url || '',
+      stake: entryFee,
+      maxPlayers: playerCount,
+    });
     const payload = buildInvitePayload({
       origin: window.location.origin,
       roomId,

@@ -23,6 +23,13 @@ export default function Home() {
     if (!sessionStorage.getItem('mythic_splash_v3')) {
       setShowSplash(true);
     }
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const rCode = (params.get('r') || params.get('joinRoom'))?.trim();
+      if (rCode) {
+        sessionStorage.setItem('pending_invite_code', rCode);
+      }
+    } catch {}
   }, []);
 
   const toggleLanguage = () => {

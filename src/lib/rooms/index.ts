@@ -15,6 +15,7 @@ export {
   generateShortRoomCode,
   formatGameInviteMessage,
   buildInvitePayload,
+  saveInviteToServer,
   loadRoomLocal,
   saveRoomLocal,
   fetchRoomFromServer,

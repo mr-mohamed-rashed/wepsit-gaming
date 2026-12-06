@@ -19,7 +19,7 @@ import { ProfileEditModal } from './ProfileEditModal';
 import InviteCardModal, { InviteCardData } from './InviteCardModal';
 import { GAMES_CONFIG } from '@/config/gamesConfig';
 import { getPlayerAvatar } from '@/lib/avatars';
-import { fetchRoomByCode, formatGameInviteMessage, buildInvitePayload } from '@/lib/rooms';
+import { fetchRoomByCode, formatGameInviteMessage, buildInvitePayload, saveInviteToServer } from '@/lib/rooms';
 
 interface DashboardProps {
   profile: Profile;
@@ -100,8 +100,12 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
-    const inviteCode = (params.get('r') || params.get('joinRoom'))?.trim();
+    const pendingInvite = sessionStorage.getItem('pending_invite_code');
+    const inviteCode = (params.get('r') || params.get('joinRoom') || pendingInvite)?.trim();
     if (!inviteCode) return;
+    try {
+      sessionStorage.removeItem('pending_invite_code');
+    } catch {}
     const gameParam = (params.get('g') || params.get('game')) as CafeGameKey | null;
     const urlHostName = params.get('hn') || params.get('hostName') || '';
     const urlHostAvatar = params.get('ha') || params.get('hostAvatar') || '';
@@ -767,14 +771,29 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
       if (data.type === 'SHARE_INVITE') {
         const portalOrigin = typeof window !== 'undefined' ? window.location.origin : '';
         if (data.roomId) {
+          const roomName = String(data.roomName || (lang === 'ar' ? `غرفة ${data.hostName || profile.username}` : `${data.hostName || profile.username}'s Room`));
+          const hostName = String(data.hostName || profile.username);
+          const hostAvatar = data.hostAvatar || profile.avatar_url || '';
+          const stake = typeof data.stake === 'number' ? data.stake : 50;
+          const gameKey = String(data.gameKey || 'ludo');
+          void saveInviteToServer({
+            code: String(data.roomId),
+            roomId: String(data.roomId),
+            gameKey,
+            roomName,
+            hostId: profile.id,
+            hostName,
+            hostAvatar,
+            stake,
+          });
           const payload = buildInvitePayload({
             origin: portalOrigin,
             roomId: String(data.roomId),
-            gameKey: String(data.gameKey || 'ludo'),
-            roomName: String(data.roomName || (lang === 'ar' ? `غرفة ${data.hostName || profile.username}` : `${data.hostName || profile.username}'s Room`)),
-            hostName: String(data.hostName || profile.username),
-            hostAvatar: data.hostAvatar || profile.avatar_url || '',
-            stake: typeof data.stake === 'number' ? data.stake : 50,
+            gameKey,
+            roomName,
+            hostName,
+            hostAvatar,
+            stake,
             lang,
           });
           setInviteCardData(payload);

@@ -61,17 +61,8 @@ export function buildInvitePayload(opts: {
   lang?: 'ar' | 'en';
 }) {
   const { origin, roomId, gameKey, roomName, hostName, hostAvatar, stake = 50, lang = 'ar' } = opts;
-  const qs = new URLSearchParams();
-  qs.set('g', gameKey);
-  qs.set('hn', hostName);
   const cleanAvatar = (hostAvatar || '').trim();
-  if (cleanAvatar && !cleanAvatar.startsWith('data:') && cleanAvatar.length < 300) {
-    qs.set('ha', cleanAvatar);
-  }
-  if (roomName) qs.set('rn', roomName);
-  if (stake) qs.set('s', String(stake));
-
-  const shareUrl = `${origin}/?r=${encodeURIComponent(roomId)}&${qs.toString()}`;
+  const shareUrl = `${origin}/?r=${encodeURIComponent(roomId)}`;
   const cardImageUrl = '';
   const shareText = formatGameInviteMessage(gameKey, roomId, shareUrl, lang, hostName);
 
@@ -86,6 +77,63 @@ export function buildInvitePayload(opts: {
     shareText,
     cardImageUrl,
   };
+}
+
+export async function saveInviteToServer(opts: {
+  code: string;
+  roomId?: string;
+  gameKey: string;
+  roomName: string;
+  hostId: string;
+  hostName: string;
+  hostAvatar?: string | null;
+  stake?: number;
+  maxPlayers?: number;
+}): Promise<boolean> {
+  const client = getRoomClient();
+  if (!client) return false;
+  const roomId = opts.roomId || opts.code;
+  const stake = opts.stake ?? 50;
+  const maxPlayers = opts.maxPlayers ?? 4;
+  const hostAvatar = opts.hostAvatar || '';
+  let ok = false;
+
+  try {
+    const { error } = await client.from('game_invites').upsert({
+      code: opts.code,
+      room_id: roomId,
+      game_key: opts.gameKey,
+      room_name: opts.roomName,
+      host_id: opts.hostId,
+      host_name: opts.hostName,
+      host_avatar: hostAvatar,
+      stake,
+      max_players: maxPlayers,
+      status: 'active',
+      expires_at: new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString(),
+    });
+    if (!error) ok = true;
+  } catch {}
+
+  try {
+    const { error } = await client.from('game_rooms').upsert({
+      id: roomId,
+      game_key: opts.gameKey,
+      name: opts.roomName,
+      host_id: opts.hostId,
+      host_name: opts.hostName,
+      host_avatar: hostAvatar,
+      stake,
+      max_players: maxPlayers,
+      status: 'waiting',
+      current_players: 1,
+      is_open: true,
+      updated_at: new Date().toISOString(),
+    });
+    if (!error) ok = true;
+  } catch {}
+
+  return ok;
 }
 
 // ─── Owner Room ID (Unified: 1 personal room per user across all devices & modes) ───
@@ -206,6 +254,23 @@ export async function fetchRoomByCode(roomCode: string): Promise<{
   const client = getRoomClient();
   if (!client) return null;
   try {
+    const invRes = await client.from('game_invites').select('*').eq('code', roomCode).maybeSingle();
+    if (!invRes.error && invRes.data) {
+      const d = invRes.data;
+      return {
+        id: String(d.room_id || d.code),
+        gameKey: (d.game_key || 'ludo') as GameKey,
+        name: d.room_name,
+        hostId: String(d.host_id || ''),
+        hostName: d.host_name,
+        hostAvatar: d.host_avatar || '',
+        stake: Number(d.stake || 50),
+        maxPlayers: Number(d.max_players || 4),
+        currentPlayers: 1,
+        isOpen: d.status !== 'ended',
+        winRule: 'all',
+      };
+    }
     const res = await client.from('game_rooms').select('*').eq('id', roomCode).maybeSingle();
     if (!res.error && res.data) {
       const d = res.data;
