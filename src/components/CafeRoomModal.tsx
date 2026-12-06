@@ -9,6 +9,7 @@ import {
   getOwnerRoomId,
   generateShortRoomCode,
   formatGameInviteMessage,
+  buildInvitePayload,
   loadRoomLocal,
   fetchRoomFromServer,
   saveRoomToServer,
@@ -17,6 +18,7 @@ import {
 import { getPlayerAvatar } from '@/lib/avatars';
 import { ROOM_WALLPAPERS, getRoomWallpaper, RoomWallpaper } from '@/config/roomWallpapers';
 import { CAFE_GAMES_META, ActiveTableItem, CafeGameKey } from '@/config/cafeGamesMeta';
+import InviteCardModal, { InviteCardData } from './InviteCardModal';
 
 export { ROOM_WALLPAPERS, getRoomWallpaper };
 export type { RoomWallpaper, CafeGameKey };
@@ -224,40 +226,27 @@ export default function CafeRoomModal({
     }, 1000);
   };
 
+  const [inviteCardData, setInviteCardData] = useState<InviteCardData | null>(null);
+
   const handleShareRoom = async (roomId: string, roomName: string, viaWhatsApp = false) => {
     if (typeof window === 'undefined') return;
-    const shareUrl = `${window.location.origin}/?r=${encodeURIComponent(roomId)}`;
-    const shareText = formatGameInviteMessage(gameKey, roomId, shareUrl, lang);
+    const payload = buildInvitePayload({
+      origin: window.location.origin,
+      roomId,
+      gameKey,
+      roomName,
+      hostName: profile.username,
+      hostAvatar: profile.avatar_url || '',
+      stake: entryFee,
+      lang,
+    });
 
     if (viaWhatsApp) {
-      window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank');
+      window.open(`https://wa.me/?text=${encodeURIComponent(payload.shareText)}`, '_blank');
       return;
     }
 
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: gameKey === 'ludo' ? 'لودو اسبارك | Ludo Spark' : meta.titleAr,
-          text: shareText,
-          url: shareUrl,
-        });
-        return;
-      } catch {
-        // User cancelled or fallback to clipboard
-      }
-    }
-
-    try {
-      await navigator.clipboard.writeText(shareText);
-      addToast(
-        lang === 'ar'
-          ? `✅ تم نسخ رابط الدعوة وكود الغرفة (${roomId})! ابعته لأصحابك`
-          : `✅ Invite link & code (${roomId}) copied!`,
-        'success'
-      );
-    } catch {
-      addToast(shareUrl, 'success');
-    }
+    setInviteCardData(payload);
   };
 
   const handleCreateRoom = () => {
@@ -1428,6 +1417,14 @@ export default function CafeRoomModal({
         )}
 
       </div>
+      {inviteCardData && (
+        <InviteCardModal
+          invite={inviteCardData}
+          lang={lang}
+          onClose={() => setInviteCardData(null)}
+          onToast={addToast}
+        />
+      )}
     </div>
   );
 }

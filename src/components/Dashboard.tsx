@@ -16,9 +16,10 @@ import QuickMatchModal, { QuickMatchGameKey, QuickMatchConfig } from './QuickMat
 import { LudoDiceIntro } from './LudoDiceIntro';
 import { DominoSplashIntro } from './DominoSplashIntro';
 import { ProfileEditModal } from './ProfileEditModal';
+import InviteCardModal, { InviteCardData } from './InviteCardModal';
 import { GAMES_CONFIG } from '@/config/gamesConfig';
 import { getPlayerAvatar } from '@/lib/avatars';
-import { fetchRoomByCode, formatGameInviteMessage } from '@/lib/rooms';
+import { fetchRoomByCode, formatGameInviteMessage, buildInvitePayload } from '@/lib/rooms';
 
 interface DashboardProps {
   profile: Profile;
@@ -66,6 +67,7 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
   const [showLudoIntro, setShowLudoIntro] = useState(false);
   const [showDominoIntro, setShowDominoIntro] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [inviteCardData, setInviteCardData] = useState<InviteCardData | null>(null);
   const [selectedCafeGameKey, setSelectedCafeGameKey] = useState<CafeGameKey>('ludo');
   const [cafeRoomConfig, setCafeRoomConfig] = useState<CafeRoomConfig | null>(null);
   const [showQuickMatchModal, setShowQuickMatchModal] = useState(false);
@@ -101,6 +103,10 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
     const inviteCode = (params.get('r') || params.get('joinRoom'))?.trim();
     if (!inviteCode) return;
     const gameParam = (params.get('g') || params.get('game')) as CafeGameKey | null;
+    const urlHostName = params.get('hn') || params.get('hostName') || '';
+    const urlHostAvatar = params.get('ha') || params.get('hostAvatar') || '';
+    const urlRoomName = params.get('rn') || params.get('roomName') || '';
+    const urlStake = params.get('s') || params.get('stake');
 
     const resolveInvite = async () => {
       const meta = await fetchRoomByCode(inviteCode);
@@ -112,19 +118,20 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
       const game = (gameParam || meta?.gameKey || 'ludo') as CafeGameKey;
       if (['ludo', 'domino', 'backgammon', 'chess', 'uno', 'estimation'].includes(game)) {
         const players = meta?.maxPlayers || (game === 'backgammon' || game === 'chess' ? 2 : 4);
-        const stake = meta?.stake ?? 50;
+        const stake = meta?.stake ?? (urlStake ? Number(urlStake) || 50 : 50);
         setSelectedCafeGameKey(game);
         handleStartCafeGame({
           roomId: inviteCode,
           gameKey: game,
-          roomName: meta?.name || (lang === 'ar' ? `غرفة دعوة (${inviteCode})` : `Invited Room (${inviteCode})`),
+          roomName: meta?.name || urlRoomName || (lang === 'ar' ? `غرفة دعوة (${inviteCode})` : `Invited Room (${inviteCode})`),
           role: 'player',
+          isHost: false,
           playerCount: players,
           entryFee: stake,
           prizeAmount: stake * (players === 2 ? 1.9 : 3.8),
-          hostId: meta?.hostId || profile.id,
-          hostName: meta?.hostName || profile.username,
-          hostAvatar: meta?.hostAvatar || profile.avatar_url || '',
+          hostId: meta?.hostId || 'host-invite',
+          hostName: meta?.hostName || urlHostName || profile.username,
+          hostAvatar: meta?.hostAvatar || urlHostAvatar || profile.avatar_url || '',
         });
       }
     };
@@ -759,12 +766,22 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
 
       if (data.type === 'SHARE_INVITE') {
         const portalOrigin = typeof window !== 'undefined' ? window.location.origin : '';
-        const inviteUrl = data.roomId
-          ? `${portalOrigin}/?r=${encodeURIComponent(data.roomId)}`
-          : (data.url || portalOrigin);
-        const shareText = data.roomId
-          ? formatGameInviteMessage(data.gameKey || 'ludo', data.roomId, inviteUrl, lang)
-          : (data.text || (lang === 'ar' ? `🎮 تعال العب معايا على MYTHIC GAMES PORTAL!\n${inviteUrl}` : `🎮 Join my game!\n${inviteUrl}`));
+        if (data.roomId) {
+          const payload = buildInvitePayload({
+            origin: portalOrigin,
+            roomId: String(data.roomId),
+            gameKey: String(data.gameKey || 'ludo'),
+            roomName: String(data.roomName || (lang === 'ar' ? `غرفة ${data.hostName || profile.username}` : `${data.hostName || profile.username}'s Room`)),
+            hostName: String(data.hostName || profile.username),
+            hostAvatar: data.hostAvatar || profile.avatar_url || '',
+            stake: typeof data.stake === 'number' ? data.stake : 50,
+            lang,
+          });
+          setInviteCardData(payload);
+          return;
+        }
+        const inviteUrl = data.url || portalOrigin;
+        const shareText = data.text || (lang === 'ar' ? `🎮 تعال العب معايا على MYTHIC GAMES PORTAL!\n${inviteUrl}` : `🎮 Join my game!\n${inviteUrl}`);
         if (typeof navigator !== 'undefined' && navigator.share) {
           try {
             await navigator.share({
@@ -773,9 +790,7 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
               url: inviteUrl,
             });
             return;
-          } catch {
-            // Cancelled or unsupported -> fallback below
-          }
+          } catch {}
         }
         try {
           await navigator.clipboard.writeText(shareText);
@@ -1829,6 +1844,14 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
           onSaved={(updated) => onUpdate(updated, dailyQuest)}
           addToast={addToast}
           lang={lang}
+        />
+      )}
+      {inviteCardData && (
+        <InviteCardModal
+          invite={inviteCardData}
+          lang={lang}
+          onClose={() => setInviteCardData(null)}
+          onToast={addToast}
         />
       )}
     </div>

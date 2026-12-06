@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { Profile } from '@/lib/supabase';
-import { joinQuickMatchQueue, formatGameInviteMessage } from '@/lib/rooms';
+import { joinQuickMatchQueue, buildInvitePayload } from '@/lib/rooms';
+import InviteCardModal, { InviteCardData } from './InviteCardModal';
 
 export type QuickMatchGameKey = 'billiards' | 'cyber-arena' | 'fighter';
 
@@ -59,6 +60,7 @@ export default function QuickMatchModal({
   addToast,
 }: QuickMatchModalProps) {
   const [tab, setTab] = useState<'random' | 'invite'>('random');
+  const [inviteCardData, setInviteCardData] = useState<InviteCardData | null>(null);
   const [stake, setStake] = useState<number>(100);
   const [billiardsMode, setBilliardsMode] = useState<'8-ball' | 'snooker'>('8-ball');
   const [isSearching, setIsSearching] = useState(false);
@@ -405,21 +407,24 @@ export default function QuickMatchModal({
                 </button>
                 <button
                   type="button"
-                  onClick={async () => {
-                    const url = typeof window !== 'undefined' ? `${window.location.origin}/?r=${encodeURIComponent(inviteCode)}` : '';
-                    const text = formatGameInviteMessage(gameKey, inviteCode, url, lang);
-                    if (navigator.share) {
-                      try {
-                        await navigator.share({ title: meta.titleAr, text, url });
-                        return;
-                      } catch {}
-                    }
-                    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+                  onClick={() => {
+                    if (typeof window === 'undefined') return;
+                    const payload = buildInvitePayload({
+                      origin: window.location.origin,
+                      roomId: inviteCode,
+                      gameKey,
+                      roomName: lang === 'ar' ? `طاولة ${profile.username}` : `${profile.username}'s Table`,
+                      hostName: profile.username,
+                      hostAvatar: profile.avatar_url || '',
+                      stake,
+                      lang,
+                    });
+                    setInviteCardData(payload);
                   }}
                   className="px-3 py-2 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/50 text-xs font-bold text-emerald-300 cursor-pointer"
-                  title={lang === 'ar' ? 'مشاركة / واتساب' : 'Share / WhatsApp'}
+                  title={lang === 'ar' ? 'بطاقة الدعوة والمشاركة' : 'Invite Card & Share'}
                 >
-                  📤 {lang === 'ar' ? 'مشاركة' : 'Share'}
+                  📤 {lang === 'ar' ? 'دعوة' : 'Share'}
                 </button>
               </div>
               <button
@@ -456,6 +461,14 @@ export default function QuickMatchModal({
           </div>
         )}
       </div>
+      {inviteCardData && (
+        <InviteCardModal
+          invite={inviteCardData}
+          lang={lang}
+          onClose={() => setInviteCardData(null)}
+          onToast={addToast}
+        />
+      )}
     </div>
   );
 }

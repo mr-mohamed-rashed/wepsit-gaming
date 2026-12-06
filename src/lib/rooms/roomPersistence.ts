@@ -36,12 +36,56 @@ export function formatGameInviteMessage(
   gameKey: string,
   roomCode: string,
   shareUrl: string,
-  lang: 'ar' | 'en' = 'ar'
+  lang: 'ar' | 'en' = 'ar',
+  hostName?: string
 ): string {
   const style = GAME_INVITE_STYLES[gameKey] || { icon: '🎮', nameAr: gameKey, nameEn: gameKey };
+  if (hostName) {
+    return lang === 'ar'
+      ? `${style.icon} ${hostName} يدعوك للعب ${style.nameAr}! كود الغرفة: ${roomCode}\n${shareUrl}`
+      : `${style.icon} ${hostName} invited you to ${style.nameEn}! Room Code: ${roomCode}\n${shareUrl}`;
+  }
   return lang === 'ar'
     ? `${style.icon} تعال العب معايا ${style.nameAr}! كود الغرفة: ${roomCode}\n${shareUrl}`
     : `${style.icon} Join me in ${style.nameEn}! Room Code: ${roomCode}\n${shareUrl}`;
+}
+
+export function buildInvitePayload(opts: {
+  origin: string;
+  roomId: string;
+  gameKey: string;
+  roomName: string;
+  hostName: string;
+  hostAvatar?: string | null;
+  stake?: number;
+  lang?: 'ar' | 'en';
+}) {
+  const { origin, roomId, gameKey, roomName, hostName, hostAvatar, stake = 50, lang = 'ar' } = opts;
+  const qs = new URLSearchParams();
+  qs.set('g', gameKey);
+  qs.set('hn', hostName);
+  const cleanAvatar = (hostAvatar || '').trim();
+  if (cleanAvatar && !cleanAvatar.startsWith('data:') && cleanAvatar.length < 300) {
+    qs.set('ha', cleanAvatar);
+  }
+  if (roomName) qs.set('rn', roomName);
+  if (stake) qs.set('s', String(stake));
+
+  const shareUrl = `${origin}/?r=${encodeURIComponent(roomId)}&${qs.toString()}`;
+  const cardImageUrl = '';
+  const shareText = formatGameInviteMessage(gameKey, roomId, shareUrl, lang, hostName);
+
+  return {
+    roomId,
+    gameKey,
+    roomName,
+    hostName,
+    hostAvatar: cleanAvatar,
+    stake,
+    shareUrl,
+    shareText,
+    cardImageUrl,
+  };
 }
 
 // ─── Owner Room ID (Unified: 1 personal room per user across all devices & modes) ───
