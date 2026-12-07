@@ -159,7 +159,7 @@ export function joinCafeMatchmakingQueue(params: {
   stake: number;
   self: { id: string; username: string; avatar: string };
   searchTimeoutMs?: number;
-  onProgress?: (foundCount: number, maxPlayers: number) => void;
+  onProgress?: (foundCount: number, maxPlayers: number, currentPlayers: MatchmakingPlayer[]) => void;
   onMatched: (result: { roomId: string; isHost: boolean; players: MatchmakingPlayer[] }) => void;
 }): { cancel: () => void } {
   const maxPlayers = Math.max(2, params.maxPlayers || 4);
@@ -168,10 +168,14 @@ export function joinCafeMatchmakingQueue(params: {
 
   if (!client) {
     const bots = pickRealisticBots(maxPlayers - 1, params.self.username);
-    const players: MatchmakingPlayer[] = [
-      { id: params.self.id, username: params.self.username, avatar: params.self.avatar, isBot: false },
-      ...bots,
-    ];
+    const selfPlayer: MatchmakingPlayer = {
+      id: params.self.id,
+      username: params.self.username,
+      avatar: params.self.avatar,
+      isBot: false,
+    };
+    const players: MatchmakingPlayer[] = [selfPlayer, ...bots];
+    params.onProgress?.(1, maxPlayers, [selfPlayer]);
     const t = setTimeout(() => {
       params.onMatched({
         roomId: `mm-${params.gameKey}-${Date.now().toString(36)}`,
@@ -255,7 +259,13 @@ export function joinCafeMatchmakingQueue(params: {
     .on('presence', { event: 'sync' }, () => {
       if (settled) return;
       const waiters = getWaiters();
-      params.onProgress?.(Math.min(Math.max(1, waiters.length), maxPlayers), maxPlayers);
+      const visiblePlayers: MatchmakingPlayer[] = waiters.slice(0, maxPlayers).map((w) => ({
+        id: w.id,
+        username: w.username,
+        avatar: w.avatar,
+        isBot: false,
+      }));
+      params.onProgress?.(Math.min(Math.max(1, visiblePlayers.length), maxPlayers), maxPlayers, visiblePlayers);
       if (waiters.length >= maxPlayers) {
         const group = waiters.slice(0, maxPlayers);
         if (group[0]?.id === params.self.id) {
@@ -285,7 +295,9 @@ export function joinCafeMatchmakingQueue(params: {
           joinedAt,
           matched: false,
         });
-        params.onProgress?.(1, maxPlayers);
+        params.onProgress?.(1, maxPlayers, [
+          { id: params.self.id, username: params.self.username, avatar: params.self.avatar, isBot: false },
+        ]);
         timeoutId = setTimeout(() => {
           if (settled) return;
           const waiters = getWaiters();

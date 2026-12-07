@@ -196,6 +196,8 @@ export default function CafeRoomModal({
   const [isSearching, setIsSearching] = useState(false);
   const [searchTitle, setSearchTitle] = useState('');
   const [countdown, setCountdown] = useState<number | null>(null);
+  const [foundPlayers, setFoundPlayers] = useState<MatchmakingPlayer[]>([]);
+  const [targetPlayerCount, setTargetPlayerCount] = useState<number>(meta.defaultPlayers);
   const mmCancelRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -219,6 +221,9 @@ export default function CafeRoomModal({
     }
 
     mmCancelRef.current?.();
+    const selfAvatar = getPlayerAvatar(profile.username, profile.avatar_url);
+    setTargetPlayerCount(maxPlayers);
+    setFoundPlayers([{ id: profile.id, username: profile.username, avatar: selfAvatar, isBot: false }]);
     setIsSearching(true);
     setCountdown(null);
     setSearchTitle(
@@ -234,10 +239,11 @@ export default function CafeRoomModal({
       self: {
         id: profile.id,
         username: profile.username,
-        avatar: getPlayerAvatar(profile.username, profile.avatar_url),
+        avatar: selfAvatar,
       },
       searchTimeoutMs: 5500,
-      onProgress: (found, total) => {
+      onProgress: (found, total, currentPlayers) => {
+        setFoundPlayers(currentPlayers);
         setSearchTitle(
           lang === 'ar'
             ? `🔍 تم العثور على ${found} / ${total} لاعبين...`
@@ -246,23 +252,31 @@ export default function CafeRoomModal({
       },
       onMatched: (result) => {
         mmCancelRef.current = null;
-        setIsSearching(false);
+        setFoundPlayers(result.players);
+        setSearchTitle(
+          lang === 'ar'
+            ? `✅ اكتمل العدد (${result.players.length} / ${maxPlayers})! جاري بدء الجيم...`
+            : `✅ Match Ready (${result.players.length} / ${maxPlayers})! Starting...`
+        );
         const hostPlayer = result.players[0];
-        onStartGame({
-          roomId: result.roomId,
-          gameKey,
-          roomName: lang === 'ar' ? `تحدي عشوائي — ${meta.titleAr}` : `Random Match — ${meta.titleEn}`,
-          role: 'player',
-          playerCount: maxPlayers,
-          entryFee: stake,
-          prizeAmount: stake * (maxPlayers === 2 ? 1.9 : 3.8),
-          subType: 'random_match',
-          isHost: result.isHost,
-          hostId: hostPlayer?.id || profile.id,
-          hostName: hostPlayer?.username || profile.username,
-          hostAvatar: hostPlayer?.avatar || getPlayerAvatar(profile.username, profile.avatar_url),
-          mmPlayers: result.players,
-        });
+        setTimeout(() => {
+          setIsSearching(false);
+          onStartGame({
+            roomId: result.roomId,
+            gameKey,
+            roomName: lang === 'ar' ? `تحدي عشوائي — ${meta.titleAr}` : `Random Match — ${meta.titleEn}`,
+            role: 'player',
+            playerCount: maxPlayers,
+            entryFee: stake,
+            prizeAmount: stake * (maxPlayers === 2 ? 1.9 : 3.8),
+            subType: 'random_match',
+            isHost: result.isHost,
+            hostId: hostPlayer?.id || profile.id,
+            hostName: hostPlayer?.username || profile.username,
+            hostAvatar: hostPlayer?.avatar || selfAvatar,
+            mmPlayers: result.players,
+          });
+        }, 1200);
       },
     });
 
@@ -638,6 +652,46 @@ export default function CafeRoomModal({
               <p className="text-xs text-amber-400 font-bold">
                 {lang === 'ar' ? `أهلاً بك في ${meta.titleAr}!` : `Welcome to ${meta.titleEn}!`}
               </p>
+
+              {/* Gathered Players Slots */}
+              {foundPlayers.length > 0 && (
+                <div className={`grid gap-3 pt-2 w-full max-w-md mx-auto ${targetPlayerCount <= 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>
+                  {Array.from({ length: targetPlayerCount }).map((_, idx) => {
+                    const p = foundPlayers[idx];
+                    return p ? (
+                      <div
+                        key={p.id || idx}
+                        className="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-slate-900/90 border border-cyan-400/50 shadow-[0_0_16px_rgba(34,211,238,0.2)]"
+                      >
+                        <img
+                          src={getPlayerAvatar(p.username, p.avatar)}
+                          alt={p.username}
+                          className="w-12 h-12 rounded-full object-cover border-2 border-amber-400"
+                        />
+                        <span className="text-[11px] font-black text-white truncate max-w-full">
+                          {p.username}
+                        </span>
+                        <span className="text-[9px] font-bold text-emerald-400">
+                          {lang === 'ar' ? 'جاهز ✓' : 'Ready ✓'}
+                        </span>
+                      </div>
+                    ) : (
+                      <div
+                        key={`empty-${idx}`}
+                        className="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-2xl bg-slate-950/60 border border-dashed border-slate-700 animate-pulse"
+                      >
+                        <div className="w-12 h-12 rounded-full bg-slate-800/80 border border-slate-700 flex items-center justify-center text-slate-500 text-lg">
+                          ?
+                        </div>
+                        <span className="text-[10px] font-bold text-slate-500">
+                          {lang === 'ar' ? 'جاري البحث...' : 'Searching...'}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
               {countdown !== null && (
                 <div className="text-3xl font-black text-amber-400 animate-pulse pt-2">
                   {countdown}
