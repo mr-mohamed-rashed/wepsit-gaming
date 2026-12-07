@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { Profile, DailyQuest } from '@/lib/supabase';
 import { logoutCurrentUser } from '@/app/actions/authActions';
 import { processEstimationBuyIn, processEstimationResult } from '@/app/actions/gameActions';
-import { unlockAndEquipGameItem } from '@/app/actions/economyActions';
+import { unlockAndEquipGameItem, recordDailyQuestProgress } from '@/app/actions/economyActions';
 import { fetchFriendsFromSupabase, saveFriendToSupabase } from '@/lib/friendsSync';
 import CoinCounter from './CoinCounter';
 import DailyQuests from './DailyQuests';
@@ -245,6 +245,24 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
     }
   }, [profile.id]);
 
+  const trackQuestProgress = async (questIds: string[]) => {
+    if (!profile.id || questIds.length === 0) return;
+    try {
+      const res = await recordDailyQuestProgress(profile.id, questIds);
+      if (res.success && res.data?.unlocked_emotes) {
+        onUpdate(
+          {
+            ...latestProfileRef.current,
+            unlocked_emotes: res.data.unlocked_emotes,
+          },
+          dailyQuest
+        );
+      }
+    } catch {
+      // Non-blocking quest progress tracking
+    }
+  };
+
   // Listen for messages from embedded game iframes (e.g. Ludo victory, close game)
   useEffect(() => {
     const handleGameMessage = (event: MessageEvent) => {
@@ -264,20 +282,38 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
           },
           dailyQuest
         );
+        if (mr) {
+          const completed: string[] = ['daily_match'];
+          if (activeGame === 'domino' || activeGame === 'ludo') {
+            completed.push('domino_ludo_challenge');
+          }
+          if (mr.isWinner) {
+            completed.push('arena_victory');
+          }
+          void trackQuestProgress(completed);
+        }
       } else if (event.data.type === 'LUDO_GAME_OVER') {
-        if (event.data.isHuman && event.data.coins > 0) {
-          addToast(
-            lang === 'ar'
-              ? `🎉 مبروك! حققت الفوز وحصلت على ${event.data.coins} عملة ذهبية!`
-              : `🎉 Congratulations! You won and earned ${event.data.coins} gold coins!`,
-            'success'
-          );
+        if (event.data.isHuman) {
+          const completed: string[] = ['daily_match'];
+          if (activeGame === 'domino' || activeGame === 'ludo') {
+            completed.push('domino_ludo_challenge');
+          }
+          if (event.data.coins > 0) {
+            completed.push('arena_victory');
+            addToast(
+              lang === 'ar'
+                ? `🎉 مبروك! حققت الفوز وحصلت على ${event.data.coins} عملة ذهبية!`
+                : `🎉 Congratulations! You won and earned ${event.data.coins} gold coins!`,
+              'success'
+            );
+          }
+          void trackQuestProgress(completed);
         }
       }
     };
     window.addEventListener('message', handleGameMessage);
     return () => window.removeEventListener('message', handleGameMessage);
-  }, [dailyQuest, onUpdate, addToast, lang]);
+  }, [dailyQuest, onUpdate, addToast, lang, activeGame]);
 
   // Save XP to localStorage helper
   const saveXpData = (updatedXp: Record<string, number>) => {
@@ -631,6 +667,9 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
     setShowCafeRoomModal(false);
     setActiveGame(config.gameKey);
     setShowGameModal(true);
+    if (config.roomId || config.isHost) {
+      void trackQuestProgress(['play_with_friends']);
+    }
     if (typeof window !== 'undefined') {
       localStorage.setItem('active_game_session', JSON.stringify({
         game: config.gameKey,
@@ -660,6 +699,9 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
     setShowLudoRoomModal(false);
     setActiveGame('ludo');
     setShowGameModal(true);
+    if (config.roomId) {
+      void trackQuestProgress(['play_with_friends']);
+    }
     if (typeof window !== 'undefined') {
       localStorage.setItem('active_game_session', JSON.stringify({
         game: 'ludo',
@@ -799,6 +841,7 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
             lang,
           });
           setInviteCardData(payload);
+          void trackQuestProgress(['play_with_friends']);
           return;
         }
         const inviteUrl = data.url || portalOrigin;
@@ -810,14 +853,17 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
               text: shareText,
               url: inviteUrl,
             });
+            void trackQuestProgress(['invite_friends']);
             return;
           } catch {}
         }
         try {
           await navigator.clipboard.writeText(shareText);
+          void trackQuestProgress(['invite_friends']);
           addToast(lang === 'ar' ? '✅ تم نسخ رابط الدعوة! يمكنك إرساله في واتساب أو ماسنجر' : '✅ Invite link copied!', 'success');
         } catch {
           window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank');
+          void trackQuestProgress(['invite_friends']);
         }
       }
 
@@ -842,6 +888,15 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
         if (res.success && res.data) {
           addToast(res.message, 'success');
           onUpdate(res.data, dailyQuest);
+
+          const completed: string[] = ['daily_match'];
+          if (activeGame === 'domino' || activeGame === 'ludo') {
+            completed.push('domino_ludo_challenge');
+          }
+          if (data.outcome === 'win') {
+            completed.push('arena_victory');
+          }
+          void trackQuestProgress(completed);
 
           // AWARD XP
           const gainedXp = data.outcome === 'win' ? 100 : 40;

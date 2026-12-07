@@ -65,7 +65,9 @@ export default function CafeRoomModal({
   lang = 'ar',
 }: CafeRoomModalProps) {
   const meta = CAFE_GAMES_META[gameKey] || CAFE_GAMES_META.ludo;
-  const [viewMode, setViewMode] = useState<'home' | 'rooms'>('home');
+  const [viewMode, setViewMode] = useState<'home' | 'rooms' | 'random_setup'>('home');
+  const [randomPlayers, setRandomPlayers] = useState<number>(meta.defaultPlayers);
+  const [randomStake, setRandomStake] = useState<number>(50);
   const [tab, setTab] = useState<'create' | 'browse'>(meta.activeTables && meta.activeTables.length > 0 ? 'browse' : 'create');
   const [role, setRole] = useState<'player' | 'spectator'>('player');
   const [playerCount, setPlayerCount] = useState<number>(meta.defaultPlayers);
@@ -204,8 +206,8 @@ export default function CafeRoomModal({
   }, []);
 
   const handleStartRandomMatchmaking = () => {
-    const stake = 50;
-    const maxPlayers = meta.defaultPlayers;
+    const stake = randomStake;
+    const maxPlayers = randomPlayers;
     if (profile.gold_coins < stake) {
       addToast(
         lang === 'ar'
@@ -641,10 +643,23 @@ export default function CafeRoomModal({
                   {countdown}
                 </div>
               )}
+              {mmCancelRef.current && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    mmCancelRef.current?.();
+                    mmCancelRef.current = null;
+                    setIsSearching(false);
+                  }}
+                  className="mt-3 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold cursor-pointer"
+                >
+                  {lang === 'ar' ? 'إلغاء البحث' : 'Cancel Search'}
+                </button>
+              )}
             </div>
           </div>
         ) : (
-          /* Normal Configuration: 3-Card Clean Home OR Rooms View */
+          /* Normal Configuration: 3-Card Clean Home OR Random Setup OR Rooms View */
           <div className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1">
             {viewMode === 'home' ? (
               <div className="py-4 sm:py-6 flex flex-col justify-center">
@@ -652,7 +667,7 @@ export default function CafeRoomModal({
                   {/* Card 1: Random Online Match (Cyan/Blue Neon) */}
                   <button
                     type="button"
-                    onClick={handleStartRandomMatchmaking}
+                    onClick={() => setViewMode('random_setup')}
                     className="group relative min-h-[170px] sm:min-h-[190px] rounded-2xl p-5 bg-gradient-to-b from-[#0d1f52] via-[#091538] to-[#060b1f] border-2 border-cyan-400/80 shadow-[0_0_28px_rgba(34,211,238,0.3)] hover:shadow-[0_0_40px_rgba(34,211,238,0.55)] hover:-translate-y-1 transition-all duration-300 flex flex-col items-center justify-center text-center gap-3 overflow-hidden cursor-pointer active:scale-[0.98]"
                   >
                     <div className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 w-36 h-20 rounded-full bg-cyan-400/35 blur-2xl group-hover:bg-cyan-300/50 transition-all" />
@@ -724,6 +739,84 @@ export default function CafeRoomModal({
                     </div>
                   </button>
                 </div>
+              </div>
+            ) : viewMode === 'random_setup' ? (
+              <div className="max-w-lg mx-auto py-3 space-y-5">
+                <div className="flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('home')}
+                    className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 cursor-pointer"
+                  >
+                    {lang === 'ar' ? '→ رجوع' : '← Back'}
+                  </button>
+                  <div className="text-sm font-black text-cyan-300">
+                    ⚡ {lang === 'ar' ? 'تجهيز جيم عشوائي' : 'Setup Random Match'}
+                  </div>
+                </div>
+
+                {/* Player Count */}
+                {meta.supportedPlayers.length > 1 && (
+                  <div className="space-y-2">
+                    <label className="text-xs font-black text-slate-300 block">
+                      {lang === 'ar' ? '👥 عدد اللاعبين في الطاولة:' : '👥 Number of Players:'}
+                    </label>
+                    <div className="grid grid-cols-2 gap-3">
+                      {meta.supportedPlayers.map((cnt) => (
+                        <button
+                          key={cnt}
+                          type="button"
+                          onClick={() => setRandomPlayers(cnt)}
+                          className={`py-3 rounded-2xl border-2 font-black text-sm cursor-pointer transition ${
+                            randomPlayers === cnt
+                              ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200 shadow-[0_0_18px_rgba(34,211,238,0.3)]'
+                              : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          {cnt} {lang === 'ar' ? 'لاعبين' : 'Players'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Entry Stake */}
+                <div className="space-y-2">
+                  <label className="text-xs font-black text-slate-300 block">
+                    {lang === 'ar' ? '🪙 قيمة الدخول (الرهان):' : '🪙 Entry Stake:'}
+                  </label>
+                  <div className="grid grid-cols-4 gap-2">
+                    {[50, 100, 250, 500].map((val) => (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => setRandomStake(val)}
+                        className={`py-2.5 rounded-xl border font-black text-xs cursor-pointer transition ${
+                          randomStake === val
+                            ? 'bg-amber-500/20 border-amber-400 text-amber-300'
+                            : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        🪙 {val}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-slate-950/70 border border-slate-800 text-xs text-slate-300 flex items-center justify-between">
+                  <span>{lang === 'ar' ? '🏆 الجائزة المتوقعة:' : '🏆 Expected Prize:'}</span>
+                  <span className="font-black text-emerald-400">
+                    🪙 {Math.round(randomStake * (randomPlayers === 2 ? 1.9 : 3.8))}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleStartRandomMatchmaking}
+                  className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 via-sky-500 to-indigo-500 hover:from-cyan-300 hover:to-indigo-400 text-slate-950 font-black text-sm shadow-[0_0_24px_rgba(34,211,238,0.45)] cursor-pointer active:scale-95 transition"
+                >
+                  🔍 {lang === 'ar' ? 'ابحث عن لاعبين وابدأ الجيم' : 'Find Players & Start Match'}
+                </button>
               </div>
             ) : (
               <>

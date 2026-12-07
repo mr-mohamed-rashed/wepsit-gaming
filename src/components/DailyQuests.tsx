@@ -1,12 +1,51 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   claimDailyLogin,
   completeDailyMatchQuest,
   claimCustomDailyQuest,
+  recordDailyQuestProgress,
 } from '@/app/actions/economyActions';
 import { Profile, DailyQuest } from '@/lib/supabase';
+
+const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
+
+function getQuestTimestamp(unlocked: string[], prefix: 'dq_claim' | 'dq_prog', questId: string): number {
+  const tagPrefix = `${prefix}:${questId}:`;
+  let latest = 0;
+  for (const item of unlocked) {
+    if (item.startsWith(tagPrefix)) {
+      const ts = Number(item.slice(tagPrefix.length));
+      if (Number.isFinite(ts) && ts > latest) {
+        latest = ts;
+      }
+    }
+  }
+  return latest;
+}
+
+function formatRemainingTime(remainingMs: number, lang: 'ar' | 'en'): string {
+  const clamped = Math.max(60 * 1000, remainingMs);
+  const hours = Math.floor(clamped / (60 * 60 * 1000));
+  const minutes = Math.ceil((clamped % (60 * 60 * 1000)) / (60 * 1000));
+  if (lang === 'ar') {
+    if (hours > 0 && minutes > 0 && hours < 24) {
+      return `${hours} س ${minutes} د`;
+    }
+    if (hours > 0) {
+      return `${hours} ساعة`;
+    }
+    return `${minutes} دقيقة`;
+  }
+  if (hours > 0 && minutes > 0 && hours < 24) {
+    return `${hours}h ${minutes}m`;
+  }
+  if (hours > 0) {
+    return `${hours}h`;
+  }
+  return `${minutes}m`;
+}
 
 interface DailyQuestsProps {
   profile: Profile;
@@ -23,6 +62,8 @@ interface ExtraQuestDef {
   titleEn: string;
   descAr: string;
   descEn: string;
+  requirementAr: string;
+  requirementEn: string;
   reward: number;
   hasInviteShare?: boolean;
 }
@@ -35,6 +76,8 @@ const EXTRA_QUESTS: ExtraQuestDef[] = [
     titleEn: 'Invite Friends to Platform',
     descAr: 'انسخ رابط دعوتك وشاركه مع صديق واحصل على مكافأة كبرى',
     descEn: 'Share your invite link with a friend and claim a big bonus',
+    requirementAr: 'شارك رابط الدعوة أولاً',
+    requirementEn: 'Share invite link first',
     reward: 400,
     hasInviteShare: true,
   },
@@ -45,6 +88,8 @@ const EXTRA_QUESTS: ExtraQuestDef[] = [
     titleEn: 'Play with Friends',
     descAr: 'ادخل غرفة مع صديق أو شارك كود طاولة اللعب',
     descEn: 'Play a match in a friend room or share a room code',
+    requirementAr: 'ادخل غرفة أو شارك كود طاولة أولاً',
+    requirementEn: 'Join a room or share code first',
     reward: 300,
   },
   {
@@ -54,6 +99,8 @@ const EXTRA_QUESTS: ExtraQuestDef[] = [
     titleEn: 'Dominoes & Ludo Sparks Challenge',
     descAr: 'العب جولة في الدومينو أو لودو اسبارك اليوم',
     descEn: 'Play a round in Dominoes or Ludo Sparks today',
+    requirementAr: 'العب جولة دومينو أو لودو أولاً',
+    requirementEn: 'Play Dominoes or Ludo first',
     reward: 200,
   },
   {
@@ -63,6 +110,8 @@ const EXTRA_QUESTS: ExtraQuestDef[] = [
     titleEn: 'Golden Arena Victory',
     descAr: 'حقق فوزاً في أي لعبة داخل المنصة',
     descEn: 'Win any match on the platform today',
+    requirementAr: 'حقق فوزاً في أي لعبة أولاً',
+    requirementEn: 'Win a match first',
     reward: 350,
   },
 ];
@@ -77,14 +126,24 @@ export default function DailyQuests({
   const [loadingLogin, setLoadingLogin] = useState(false);
   const [loadingQuest, setLoadingQuest] = useState(false);
   const [loadingExtraId, setLoadingExtraId] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
-  const todayKey = new Date().toISOString().slice(0, 10);
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+
   const unlockedList = profile.unlocked_emotes || [];
 
-  const isLoginRewardAvailable = () => {
-    const diff = Date.now() - new Date(dailyQuest.last_login_claim).getTime();
-    return diff >= 24 * 60 * 60 * 1000;
-  };
+  const loginDiffMs = nowMs - new Date(dailyQuest.last_login_claim).getTime();
+  const loginAvailable = loginDiffMs >= TWENTY_FOUR_HOURS_MS;
+  const loginRemainingMs = Math.max(0, TWENTY_FOUR_HOURS_MS - loginDiffMs);
+
+  const matchLastClaim = getQuestTimestamp(unlockedList, 'dq_claim', 'daily_match');
+  const matchProg = getQuestTimestamp(unlockedList, 'dq_prog', 'daily_match');
+  const matchOnCooldown = matchLastClaim > 0 && nowMs - matchLastClaim < TWENTY_FOUR_HOURS_MS;
+  const matchRemainingMs = Math.max(0, TWENTY_FOUR_HOURS_MS - (nowMs - matchLastClaim));
+  const matchCompleted = !matchOnCooldown && matchProg > matchLastClaim && nowMs - matchProg < TWENTY_FOUR_HOURS_MS;
 
   const handleClaimLogin = async () => {
     setLoadingLogin(true);
@@ -123,6 +182,13 @@ export default function DailyQuests({
     }
   };
 
+  const markInviteCompleted = async () => {
+    const res = await recordDailyQuestProgress(profile.id, ['invite_friends']);
+    if (res.success && res.data) {
+      onUpdate(res.data, dailyQuest);
+    }
+  };
+
   const handleShareInvite = async () => {
     if (typeof window === 'undefined') return;
     const inviteUrl = `${window.location.origin}/?ref=${encodeURIComponent(profile.id)}`;
@@ -134,6 +200,7 @@ export default function DailyQuests({
     if (navigator.share) {
       try {
         await navigator.share({ title: 'MYTHIC GAMES PORTAL', text, url: inviteUrl });
+        await markInviteCompleted();
         return;
       } catch {
         // Fallback to clipboard
@@ -141,6 +208,7 @@ export default function DailyQuests({
     }
     try {
       await navigator.clipboard.writeText(text);
+      await markInviteCompleted();
       addToast(
         lang === 'ar' ? '✅ تم نسخ رابط دعوتك للأصدقاء!' : '✅ Invite link copied!',
         'success'
@@ -197,19 +265,21 @@ export default function DailyQuests({
 
         <button
           onClick={handleClaimLogin}
-          disabled={!isLoginRewardAvailable() || loadingLogin}
-          className={`w-full py-2.5 rounded-lg text-xs font-black transition-all flex items-center justify-center cursor-pointer ${
-            isLoginRewardAvailable()
-              ? 'bg-gradient-to-r from-amber-600 to-orange-500 hover:from-amber-500 hover:to-orange-400 active:scale-95 text-slate-950 shadow-[0_0_15px_rgba(251,191,36,0.4)]'
+          disabled={!loginAvailable || loadingLogin}
+          className={`w-full py-2.5 rounded-lg text-xs font-black transition-all flex items-center justify-center ${
+            loginAvailable
+              ? 'cursor-pointer bg-gradient-to-r from-amber-600 to-orange-500 hover:from-amber-500 hover:to-orange-400 active:scale-95 text-slate-950 shadow-[0_0_15px_rgba(251,191,36,0.4)]'
               : 'bg-black/50 text-slate-500 border border-slate-700/50 cursor-not-allowed'
           }`}
         >
           {loadingLogin ? (
             <div className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
-          ) : isLoginRewardAvailable() ? (
+          ) : loginAvailable ? (
             lang === 'ar' ? '🎁 استلام مكافأة الحضور (+250 🪙)' : '🎁 Claim +250 🪙'
           ) : (
-            lang === 'ar' ? '⏱️ تم الاستلام (متاحة كل 24 ساعة)' : '⏱️ Claimed (24h)'
+            lang === 'ar'
+              ? `⏱️ تم الاستلام (تتجدد بعد ${formatRemainingTime(loginRemainingMs, lang)})`
+              : `⏱️ Claimed (${formatRemainingTime(loginRemainingMs, lang)})`
           )}
         </button>
       </div>
@@ -230,27 +300,37 @@ export default function DailyQuests({
 
         <button
           onClick={handleCompleteMatchQuest}
-          disabled={dailyQuest.matches_played_today >= 1 || loadingQuest}
-          className={`w-full mt-2 py-2.5 rounded-lg text-xs font-black transition-all flex items-center justify-center cursor-pointer ${
-            dailyQuest.matches_played_today < 1
-              ? 'bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 active:scale-95 text-white shadow-[0_0_15px_rgba(99,102,241,0.4)]'
-              : 'bg-black/50 text-emerald-400 border border-emerald-500/30 cursor-not-allowed'
+          disabled={!matchCompleted || loadingQuest}
+          className={`w-full mt-2 py-2.5 rounded-lg text-xs font-black transition-all flex items-center justify-center ${
+            matchCompleted
+              ? 'cursor-pointer bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 active:scale-95 text-white shadow-[0_0_15px_rgba(99,102,241,0.4)]'
+              : matchOnCooldown
+              ? 'bg-black/50 text-emerald-400 border border-emerald-500/30 cursor-not-allowed'
+              : 'bg-black/50 text-slate-400 border border-slate-700/60 cursor-not-allowed'
           }`}
         >
           {loadingQuest ? (
             <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-          ) : dailyQuest.matches_played_today >= 1 ? (
-            lang === 'ar' ? '✅ تم إكمال المهمة واستلام +150 🪙' : '✅ Completed (+150 🪙)'
-          ) : (
+          ) : matchOnCooldown ? (
+            lang === 'ar'
+              ? `⏱️ تم الاستلام (تتجدد بعد ${formatRemainingTime(matchRemainingMs, lang)})`
+              : `⏱️ Claimed (${formatRemainingTime(matchRemainingMs, lang)})`
+          ) : matchCompleted ? (
             lang === 'ar' ? '⚔️ استلام مكافأة المباراة (+150 🪙)' : '⚔️ Claim +150 🪙'
+          ) : (
+            lang === 'ar' ? '🔒 العب مباراة كاملة أولاً' : '🔒 Play a full match first'
           )}
         </button>
       </div>
 
-      {/* 3..6 Extra Quests: Invite Friends, Play with Friends, Domino/Ludo, Victory */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 relative z-10">
+      {/* 3..6 Extra Quests: Stacked vertically */}
+      <div className="flex flex-col gap-3 relative z-10">
         {EXTRA_QUESTS.map((q) => {
-          const isClaimed = unlockedList.includes(`dq_${q.id}_${todayKey}`);
+          const lastClaim = getQuestTimestamp(unlockedList, 'dq_claim', q.id);
+          const prog = getQuestTimestamp(unlockedList, 'dq_prog', q.id);
+          const isOnCooldown = lastClaim > 0 && nowMs - lastClaim < TWENTY_FOUR_HOURS_MS;
+          const remainingMs = Math.max(0, TWENTY_FOUR_HOURS_MS - (nowMs - lastClaim));
+          const isCompleted = !isOnCooldown && prog > lastClaim && nowMs - prog < TWENTY_FOUR_HOURS_MS;
           const isBusy = loadingExtraId === q.id;
           return (
             <div
@@ -285,20 +365,26 @@ export default function DailyQuests({
 
                 <button
                   type="button"
-                  disabled={isClaimed || isBusy}
+                  disabled={!isCompleted || isBusy}
                   onClick={() => void handleClaimExtra(q)}
-                  className={`flex-1 py-2 rounded-lg text-xs font-black transition-all flex items-center justify-center cursor-pointer ${
-                    isClaimed
+                  className={`flex-1 py-2 rounded-lg text-xs font-black transition-all flex items-center justify-center ${
+                    isCompleted
+                      ? 'cursor-pointer bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 active:scale-95'
+                      : isOnCooldown
                       ? 'bg-black/50 text-emerald-400 border border-emerald-500/30 cursor-not-allowed'
-                      : 'bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 active:scale-95'
+                      : 'bg-black/50 text-slate-400 border border-slate-700/60 cursor-not-allowed'
                   }`}
                 >
                   {isBusy ? (
                     <div className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
-                  ) : isClaimed ? (
-                    lang === 'ar' ? '✅ تم الاستلام اليوم' : '✅ Claimed'
+                  ) : isOnCooldown ? (
+                    lang === 'ar'
+                      ? `⏱️ تم الاستلام (تتجدد بعد ${formatRemainingTime(remainingMs, lang)})`
+                      : `⏱️ Claimed (${formatRemainingTime(remainingMs, lang)})`
+                  ) : isCompleted ? (
+                    lang === 'ar' ? `🎁 استلام +${q.reward} 🪙` : `🎁 Claim +${q.reward} 🪙`
                   ) : (
-                    lang === 'ar' ? `استلام +${q.reward} 🪙` : `Claim +${q.reward} 🪙`
+                    lang === 'ar' ? `🔒 ${q.requirementAr}` : `🔒 ${q.requirementEn}`
                   )}
                 </button>
               </div>
