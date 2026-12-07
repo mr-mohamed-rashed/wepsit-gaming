@@ -28,6 +28,8 @@ interface DashboardProps {
   onLogout: () => void;
   addToast: (message: string, type: 'success' | 'error' | 'warning') => void;
   lang?: 'ar' | 'en';
+  isGuest?: boolean;
+  onRequestAuth?: () => void;
 }
 
 interface Friend {
@@ -57,7 +59,7 @@ interface LobbyMessage {
   session?: GameSession;
 }
 
-export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, addToast, lang = 'ar' }: DashboardProps) {
+export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, addToast, lang = 'ar', isGuest = false, onRequestAuth }: DashboardProps) {
   const [activeGame, setActiveGame] = useState<'chess' | 'estimation' | 'uno' | 'cyber-arena' | 'domino' | 'backgammon' | 'fighter' | 'ludo' | 'billiards'>('domino');
   const [showGameModal, setShowGameModal] = useState(false);
   const [showStakeModal, setShowStakeModal] = useState(false);
@@ -1028,9 +1030,13 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
       const hostAvatar = encodeURIComponent(resolveAvatarForIframe(cafeRoomConfig?.hostAvatar || p.avatar_url));
       const skinParam = cafeRoomConfig?.backgroundId ? `&skin=${encodeURIComponent(cafeRoomConfig.backgroundId)}&theme=${encodeURIComponent(cafeRoomConfig.backgroundId)}` : '';
       const announceParam = cafeRoomConfig?.announcement ? `&announcement=${encodeURIComponent(cafeRoomConfig.announcement)}` : '';
+      const matchModeParam = cafeRoomConfig?.subType === 'random_match' ? '&matchMode=random' : '';
+      const mmPlayersParam = cafeRoomConfig?.mmPlayers?.length
+        ? `&mmPlayers=${encodeURIComponent(JSON.stringify(cafeRoomConfig.mmPlayers))}`
+        : '';
       const ludoBase = GAMES_CONFIG.find(g => g.key === 'ludo')?.embedUrl || 'https://game-ludo-mgp.vercel.app';
       const ludoSep = ludoBase.includes('?') ? '&' : '?';
-      return `${ludoBase}${ludoSep}userId=${p.id}&username=${encodeURIComponent(p.username)}&avatar=${encodeURIComponent(resolvedUserAvatar)}&lang=${lang}&autoStart=true&role=${role}&players=${players}&pieces=${pieces}&winRule=${winRule}&stake=${stake}&roomId=${roomIdParam}&roomName=${roomName}&isHost=${isHost}&hostId=${hostId}&hostName=${hostName}&hostAvatar=${hostAvatar}&goldCoins=${p.gold_coins}${skinParam}${announceParam}`;
+      return `${ludoBase}${ludoSep}userId=${p.id}&username=${encodeURIComponent(p.username)}&avatar=${encodeURIComponent(resolvedUserAvatar)}&lang=${lang}&autoStart=true&role=${role}&players=${players}&pieces=${pieces}&winRule=${winRule}&stake=${stake}&roomId=${roomIdParam}&roomName=${roomName}&isHost=${isHost}&hostId=${hostId}&hostName=${hostName}&hostAvatar=${hostAvatar}&goldCoins=${p.gold_coins}${skinParam}${announceParam}${matchModeParam}${mmPlayersParam}`;
     }
 
     if (['domino', 'backgammon', 'chess', 'uno', 'estimation'].includes(activeGame)) {
@@ -1039,13 +1045,19 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
       const stake = cafeRoomConfig?.entryFee || 50;
       const prize = cafeRoomConfig?.prizeAmount || (stake * (players === 2 ? 1.9 : 3.8));
       const roomName = encodeURIComponent(cafeRoomConfig?.roomName || 'Cafe Table');
-      const shouldAutoStart = cafeRoomConfig?.subType !== 'random_match' && cafeRoomConfig?.subType !== 'local_pass_play';
+      const roomIdParam = encodeURIComponent(cafeRoomConfig?.roomId || `${activeGame}-${p.id.slice(0, 6)}`);
+      const isHostParam = cafeRoomConfig?.isHost !== undefined ? cafeRoomConfig.isHost : true;
+      const matchModeParam = cafeRoomConfig?.subType === 'random_match' ? '&matchMode=random' : '';
+      const mmPlayersParam = cafeRoomConfig?.mmPlayers?.length
+        ? `&mmPlayers=${encodeURIComponent(JSON.stringify(cafeRoomConfig.mmPlayers))}`
+        : '';
+      const shouldAutoStart = cafeRoomConfig?.subType !== 'local_pass_play';
       const matched = GAMES_CONFIG.find(g => g.key === activeGame);
       const base = matched?.embedUrl || `/games/${activeGame}`;
       const sep = base.includes('?') ? '&' : '?';
       const unlockedParam = encodeURIComponent((p.unlocked_emotes || []).join(','));
       const equippedParam = encodeURIComponent(p.equipped_items?.domino_skin || 'default');
-      return `${base}${sep}userId=${p.id}&username=${encodeURIComponent(p.username)}&avatar=${encodeURIComponent(p.avatar_url || '')}&lang=${lang}&role=${role}&stake=${stake}&prize=${prize}&roomName=${roomName}&players=${players}&goldCoins=${p.gold_coins}&unlocked=${unlockedParam}&equipped=${equippedParam}${shouldAutoStart ? '&autoStart=true' : ''}`;
+      return `${base}${sep}userId=${p.id}&username=${encodeURIComponent(p.username)}&avatar=${encodeURIComponent(p.avatar_url || '')}&lang=${lang}&role=${role}&stake=${stake}&prize=${prize}&roomId=${roomIdParam}&roomName=${roomName}&isHost=${isHostParam}&players=${players}&goldCoins=${p.gold_coins}&unlocked=${unlockedParam}&equipped=${equippedParam}${shouldAutoStart ? '&autoStart=true' : ''}${matchModeParam}${mmPlayersParam}`;
     }
 
     const matched = GAMES_CONFIG.find(g => g.key === activeGame);
@@ -1097,6 +1109,15 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4">
+            {isGuest && onRequestAuth && (
+              <button
+                type="button"
+                onClick={onRequestAuth}
+                className="px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-black text-xs shadow-lg cursor-pointer active:scale-95 transition"
+              >
+                🔐 {lang === 'ar' ? 'سجّل دخولك لحفظ رصيدك' : 'Sign In to Save'}
+              </button>
+            )}
             {/* User Profile Pill (Click to Edit Name & Avatar) */}
             <button
               type="button"

@@ -11,6 +11,8 @@ import {
   formatGameInviteMessage,
   buildInvitePayload,
   saveInviteToServer,
+  joinCafeMatchmakingQueue,
+  type MatchmakingPlayer,
   loadRoomLocal,
   fetchRoomFromServer,
   saveRoomToServer,
@@ -39,6 +41,7 @@ export interface CafeRoomConfig {
   hostAvatar?: string;
   backgroundId?: string;
   announcement?: string;
+  mmPlayers?: MatchmakingPlayer[];
 }
 
 interface CafeRoomModalProps {
@@ -191,6 +194,78 @@ export default function CafeRoomModal({
   const [isSearching, setIsSearching] = useState(false);
   const [searchTitle, setSearchTitle] = useState('');
   const [countdown, setCountdown] = useState<number | null>(null);
+  const mmCancelRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      mmCancelRef.current?.();
+      mmCancelRef.current = null;
+    };
+  }, []);
+
+  const handleStartRandomMatchmaking = () => {
+    const stake = 50;
+    const maxPlayers = meta.defaultPlayers;
+    if (profile.gold_coins < stake) {
+      addToast(
+        lang === 'ar'
+          ? `رصيدك غير كافٍ! تحتاج إلى ${stake} 🪙 للعب العشوائي.`
+          : `Insufficient coins! You need ${stake} 🪙 for random match.`,
+        'warning'
+      );
+      return;
+    }
+
+    mmCancelRef.current?.();
+    setIsSearching(true);
+    setCountdown(null);
+    setSearchTitle(
+      lang === 'ar'
+        ? `🔍 جاري البحث عن لاعبين في ${meta.titleAr} (1 / ${maxPlayers})...`
+        : `🔍 Searching for players in ${meta.titleEn} (1 / ${maxPlayers})...`
+    );
+
+    const { cancel } = joinCafeMatchmakingQueue({
+      gameKey,
+      maxPlayers,
+      stake,
+      self: {
+        id: profile.id,
+        username: profile.username,
+        avatar: getPlayerAvatar(profile.username, profile.avatar_url),
+      },
+      searchTimeoutMs: 5500,
+      onProgress: (found, total) => {
+        setSearchTitle(
+          lang === 'ar'
+            ? `🔍 تم العثور على ${found} / ${total} لاعبين...`
+            : `🔍 Found ${found} / ${total} players...`
+        );
+      },
+      onMatched: (result) => {
+        mmCancelRef.current = null;
+        setIsSearching(false);
+        const hostPlayer = result.players[0];
+        onStartGame({
+          roomId: result.roomId,
+          gameKey,
+          roomName: lang === 'ar' ? `تحدي عشوائي — ${meta.titleAr}` : `Random Match — ${meta.titleEn}`,
+          role: 'player',
+          playerCount: maxPlayers,
+          entryFee: stake,
+          prizeAmount: stake * (maxPlayers === 2 ? 1.9 : 3.8),
+          subType: 'random_match',
+          isHost: result.isHost,
+          hostId: hostPlayer?.id || profile.id,
+          hostName: hostPlayer?.username || profile.username,
+          hostAvatar: hostPlayer?.avatar || getPlayerAvatar(profile.username, profile.avatar_url),
+          mmPlayers: result.players,
+        });
+      },
+    });
+
+    mmCancelRef.current = cancel;
+  };
 
   const startEntryFlow = (targetConfig: CafeRoomConfig) => {
     if (targetConfig.role === 'player' && profile.gold_coins < targetConfig.entryFee) {
@@ -577,38 +652,7 @@ export default function CafeRoomModal({
                   {/* Card 1: Random Online Match (Cyan/Blue Neon) */}
                   <button
                     type="button"
-                    onClick={() => {
-                      const shortCode = generateShortRoomCode();
-                      void saveRoomToServer({
-                        id: shortCode,
-                        gameKey,
-                        name: lang === 'ar' ? `تحدي عشوائي — ${meta.titleAr}` : `Random Match — ${meta.titleEn}`,
-                        hostId: profile.id,
-                        hostName: profile.username,
-                        hostAvatar: getPlayerAvatar(profile.username, profile.avatar_url),
-                        stake: 50,
-                        maxPlayers: meta.defaultPlayers,
-                        isOpen: true,
-                        roomLevel: 1,
-                        roomXp: 0,
-                        roomMatches: 0,
-                        bannedIds: [],
-                        updatedAt: Date.now(),
-                      });
-                      startEntryFlow({
-                        roomId: shortCode,
-                        gameKey,
-                        roomName: lang === 'ar' ? `تحدي عشوائي — ${meta.titleAr}` : `Random Match — ${meta.titleEn}`,
-                        role: 'player',
-                        playerCount: meta.defaultPlayers,
-                        entryFee: 50,
-                        prizeAmount: 50 * (meta.defaultPlayers === 2 ? 1.9 : 3.8),
-                        subType: 'random_match',
-                        hostId: profile.id,
-                        hostName: profile.username,
-                        hostAvatar: getPlayerAvatar(profile.username, profile.avatar_url),
-                      });
-                    }}
+                    onClick={handleStartRandomMatchmaking}
                     className="group relative min-h-[170px] sm:min-h-[190px] rounded-2xl p-5 bg-gradient-to-b from-[#0d1f52] via-[#091538] to-[#060b1f] border-2 border-cyan-400/80 shadow-[0_0_28px_rgba(34,211,238,0.3)] hover:shadow-[0_0_40px_rgba(34,211,238,0.55)] hover:-translate-y-1 transition-all duration-300 flex flex-col items-center justify-center text-center gap-3 overflow-hidden cursor-pointer active:scale-[0.98]"
                   >
                     <div className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 w-36 h-20 rounded-full bg-cyan-400/35 blur-2xl group-hover:bg-cyan-300/50 transition-all" />

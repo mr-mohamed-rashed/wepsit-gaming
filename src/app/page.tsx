@@ -12,6 +12,8 @@ export default function Home() {
   const [lang, setLang] = useState<'ar' | 'en'>('ar');
   const [sessionLoading, setSessionLoading] = useState(true);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [isGuest, setIsGuest] = useState(false);
+  const [showGuestAuthModal, setShowGuestAuthModal] = useState(false);
   const [dailyQuest, setDailyQuest] = useState<DailyQuest | null>(null);
   const [toasts, setToasts] = useState<{ id: number; message: string; type: 'success' | 'error' | 'warning' }[]>([]);
   const [showSplash, setShowSplash] = useState(false);
@@ -52,18 +54,51 @@ export default function Home() {
       const res = await getCurrentUserSession();
       if (res.success && res.profile) {
         loadedUserIdRef.current = res.profile.id;
+        setIsGuest(false);
+        setShowGuestAuthModal(false);
         setProfile(res.profile);
         const quest = await fetchDailyCheck(res.profile.id);
-        // Cast standard daily check to daily quest shape
         setDailyQuest({
           user_id: quest.user_id,
           last_login_claim: quest.last_check_in,
           matches_played_today: (quest as any).matches_played_today ?? 0,
         });
       } else {
-        loadedUserIdRef.current = null;
-        setProfile(null);
-        setDailyQuest(null);
+        const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+        const hasInvite = Boolean(params?.get('r') || params?.get('joinRoom') || sessionStorage.getItem('pending_invite_code'));
+        if (hasInvite) {
+          let guestId = localStorage.getItem('mgp_guest_id');
+          let guestName = localStorage.getItem('mgp_guest_name');
+          if (!guestId) {
+            guestId = `guest-${Math.random().toString(36).slice(2, 10)}`;
+            localStorage.setItem('mgp_guest_id', guestId);
+          }
+          if (!guestName) {
+            guestName = `Player_${Math.floor(1000 + Math.random() * 9000)}`;
+            localStorage.setItem('mgp_guest_name', guestName);
+          }
+          loadedUserIdRef.current = guestId;
+          setIsGuest(true);
+          setProfile({
+            id: guestId,
+            username: guestName,
+            avatar_url: '',
+            gold_coins: 1000,
+            wins: 0,
+            losses: 0,
+            unlocked_emotes: [],
+          });
+          setDailyQuest({
+            user_id: guestId,
+            last_login_claim: new Date().toISOString().split('T')[0],
+            matches_played_today: 0,
+          });
+        } else {
+          loadedUserIdRef.current = null;
+          setIsGuest(false);
+          setProfile(null);
+          setDailyQuest(null);
+        }
       }
     } catch (err: any) {
       console.error('Failed to load user session:', err);
@@ -96,6 +131,8 @@ export default function Home() {
 
   const handleAuthSuccess = async (response: AuthResponse) => {
     if (response.profile) {
+      setIsGuest(false);
+      setShowGuestAuthModal(false);
       setProfile(response.profile);
       const quest = await fetchDailyCheck(response.profile.id);
       setDailyQuest({
@@ -177,10 +214,30 @@ export default function Home() {
           onLogout={handleLogout}
           addToast={addToast}
           lang={lang}
+          isGuest={isGuest}
+          onRequestAuth={() => setShowGuestAuthModal(true)}
         />
       ) : (
         <div className="flex-1 flex items-center justify-center p-4">
           <AuthForm onAuthSuccess={handleAuthSuccess} lang={lang} />
+        </div>
+      )}
+
+      {showGuestAuthModal && (
+        <div
+          className="fixed inset-0 z-[140] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4"
+          onClick={() => setShowGuestAuthModal(false)}
+        >
+          <div className="relative w-full max-w-md" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => setShowGuestAuthModal(false)}
+              className="absolute -top-3 -right-3 z-10 w-8 h-8 rounded-full bg-slate-800 border border-slate-600 text-white font-black text-xs cursor-pointer"
+            >
+              ✕
+            </button>
+            <AuthForm onAuthSuccess={handleAuthSuccess} lang={lang} />
+          </div>
         </div>
       )}
       

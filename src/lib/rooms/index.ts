@@ -9,7 +9,14 @@ export { getRoomClient, isRealtimeConfigured } from './roomClient';
 export { VoiceManager, type VoiceStatus } from './voiceManager';
 export { subscribeLobby, type LobbyHandle } from './lobby';
 export { joinRoom } from './roomConnection';
-export { joinQuickMatchQueue, type QuickMatchStatus } from './quickMatch';
+export {
+  joinQuickMatchQueue,
+  joinCafeMatchmakingQueue,
+  pickRealisticBots,
+  REALISTIC_BOT_PROFILES,
+  type QuickMatchStatus,
+  type MatchmakingPlayer,
+} from './quickMatch';
 export {
   getOwnerRoomId,
   generateShortRoomCode,
