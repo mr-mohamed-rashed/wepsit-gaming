@@ -41,6 +41,8 @@ export interface CafeRoomConfig {
   hostAvatar?: string;
   backgroundId?: string;
   announcement?: string;
+  pieceCount?: 2 | 4;
+  winRule?: 'first' | 'all';
   mmPlayers?: MatchmakingPlayer[];
 }
 
@@ -50,6 +52,7 @@ interface CafeRoomModalProps {
   onClose: () => void;
   onStartGame: (config: CafeRoomConfig) => void;
   onOpenIntro?: () => void;
+  onAddFriend?: (name: string, avatar?: string) => void;
   addToast: (msg: string, type: 'success' | 'error' | 'warning') => void;
   lang?: 'ar' | 'en';
 }
@@ -61,6 +64,7 @@ export default function CafeRoomModal({
   onClose,
   onStartGame,
   onOpenIntro,
+  onAddFriend,
   addToast,
   lang = 'ar',
 }: CafeRoomModalProps) {
@@ -68,6 +72,10 @@ export default function CafeRoomModal({
   const [viewMode, setViewMode] = useState<'home' | 'rooms' | 'random_setup'>('home');
   const [randomPlayers, setRandomPlayers] = useState<number>(meta.defaultPlayers);
   const [randomStake, setRandomStake] = useState<number>(50);
+  const [randomPieceCount, setRandomPieceCount] = useState<2 | 4>(4);
+  const [randomWinRule, setRandomWinRule] = useState<'first' | 'all'>('all');
+  const [randomBoardSkin, setRandomBoardSkin] = useState<string>('classic');
+  const [addedFriendIds, setAddedFriendIds] = useState<string[]>([]);
   const [tab, setTab] = useState<'create' | 'browse'>(meta.activeTables && meta.activeTables.length > 0 ? 'browse' : 'create');
   const [role, setRole] = useState<'player' | 'spectator'>('player');
   const [playerCount, setPlayerCount] = useState<number>(meta.defaultPlayers);
@@ -274,9 +282,12 @@ export default function CafeRoomModal({
             hostId: hostPlayer?.id || profile.id,
             hostName: hostPlayer?.username || profile.username,
             hostAvatar: hostPlayer?.avatar || selfAvatar,
+            backgroundId: gameKey === 'ludo' ? randomBoardSkin : undefined,
+            pieceCount: gameKey === 'ludo' ? randomPieceCount : undefined,
+            winRule: gameKey === 'ludo' ? randomWinRule : undefined,
             mmPlayers: result.players,
           });
-        }, 1200);
+        }, 1800);
       },
     });
 
@@ -674,6 +685,25 @@ export default function CafeRoomModal({
                         <span className="text-[9px] font-bold text-emerald-400">
                           {lang === 'ar' ? 'جاهز ✓' : 'Ready ✓'}
                         </span>
+                        {p.id !== profile.id && onAddFriend && (
+                          <button
+                            type="button"
+                            disabled={addedFriendIds.includes(p.id)}
+                            onClick={() => {
+                              onAddFriend(p.username, p.avatar);
+                              setAddedFriendIds((prev) => [...prev, p.id]);
+                            }}
+                            className={`mt-0.5 px-2 py-0.5 rounded-lg text-[9px] font-black cursor-pointer transition ${
+                              addedFriendIds.includes(p.id)
+                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                                : 'bg-sky-500/25 hover:bg-sky-500/40 text-sky-200 border border-sky-400/40'
+                            }`}
+                          >
+                            {addedFriendIds.includes(p.id)
+                              ? (lang === 'ar' ? '✓ تمت الإضافة' : '✓ Added')
+                              : (lang === 'ar' ? '➕ إضافة صديق' : '➕ Add Friend')}
+                          </button>
+                        )}
                       </div>
                     ) : (
                       <div
@@ -832,6 +862,98 @@ export default function CafeRoomModal({
                       ))}
                     </div>
                   </div>
+                )}
+
+                {/* Ludo Core Settings */}
+                {gameKey === 'ludo' && (
+                  <>
+                    <div className="space-y-2">
+                      <label className="text-xs font-black text-slate-300 block">
+                        {lang === 'ar' ? '♟️ عدد القطع:' : '♟️ Pieces Count:'}
+                      </label>
+                      <div className="grid grid-cols-2 gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setRandomPieceCount(2)}
+                          className={`py-2.5 rounded-xl border-2 font-black text-xs cursor-pointer transition ${
+                            randomPieceCount === 2
+                              ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                              : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          ⚡ {lang === 'ar' ? '2 قطع (سريعة)' : '2 Pieces (Fast)'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setRandomPieceCount(4)}
+                          className={`py-2.5 rounded-xl border-2 font-black text-xs cursor-pointer transition ${
+                            randomPieceCount === 4
+                              ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                              : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          👑 {lang === 'ar' ? '4 قطع (كلاسيك)' : '4 Pieces (Classic)'}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-xs font-black text-slate-300 block">
+                        {lang === 'ar' ? '🏆 قاعدة الفوز:' : '🏆 Win Rule:'}
+                      </label>
+                      <div className="grid grid-cols-2 gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setRandomWinRule('all')}
+                          className={`py-2.5 rounded-xl border-2 font-black text-xs cursor-pointer transition ${
+                            randomWinRule === 'all'
+                              ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                              : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          {lang === 'ar' ? 'كل القطع تصل' : 'All Pieces Home'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setRandomWinRule('first')}
+                          className={`py-2.5 rounded-xl border-2 font-black text-xs cursor-pointer transition ${
+                            randomWinRule === 'first'
+                              ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                              : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          {lang === 'ar' ? 'أول قطعة تصل (سريع)' : 'First Piece Home'}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-xs font-black text-slate-300 block">
+                        {lang === 'ar' ? '🎨 شكل اللوحة:' : '🎨 Board Theme:'}
+                      </label>
+                      <div className="grid grid-cols-4 gap-2">
+                        {[
+                          { id: 'classic', labelAr: 'كلاسيك', labelEn: 'Classic' },
+                          { id: 'space', labelAr: 'فضاء', labelEn: 'Space' },
+                          { id: 'underwater', labelAr: 'أعماق', labelEn: 'Ocean' },
+                          { id: 'ancient', labelAr: 'فرعوني', labelEn: 'Ancient' },
+                        ].map((skin) => (
+                          <button
+                            key={skin.id}
+                            type="button"
+                            onClick={() => setRandomBoardSkin(skin.id)}
+                            className={`py-2 rounded-xl border font-bold text-xs cursor-pointer transition ${
+                              randomBoardSkin === skin.id
+                                ? 'bg-purple-500/25 border-purple-400 text-purple-200'
+                                : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-white'
+                            }`}
+                          >
+                            {lang === 'ar' ? skin.labelAr : skin.labelEn}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </>
                 )}
 
                 {/* Entry Stake */}

@@ -19,7 +19,7 @@ import { ProfileEditModal } from './ProfileEditModal';
 import InviteCardModal, { InviteCardData } from './InviteCardModal';
 import { GAMES_CONFIG } from '@/config/gamesConfig';
 import { getPlayerAvatar } from '@/lib/avatars';
-import { fetchRoomByCode, formatGameInviteMessage, buildInvitePayload, saveInviteToServer } from '@/lib/rooms';
+import { fetchRoomByCode, formatGameInviteMessage, buildInvitePayload, saveInviteToServer, getRoomClient } from '@/lib/rooms';
 
 interface DashboardProps {
   profile: Profile;
@@ -268,6 +268,9 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
     const handleGameMessage = (event: MessageEvent) => {
       if (!event.data || typeof event.data !== 'object') return;
       const currentProfile = latestProfileRef.current;
+      if (event.data.type === 'ADD_FRIEND' && event.data.name) {
+        handleAddFriend(String(event.data.name), event.data.avatar ? String(event.data.avatar) : undefined);
+      }
       if (event.data.type === 'CLOSE_GAME') {
         handleCloseGame();
       } else if (event.data.type === 'LUDO_COINS_SYNC') {
@@ -354,6 +357,7 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
   // --- FRIENDS & PRIVATE CHAT STATE ---
   const [friends, setFriends] = useState<Friend[]>([]);
   const [activeChatFriendId, setActiveChatFriendId] = useState<string | null>(null);
+  const [onlineFriendNames, setOnlineFriendNames] = useState<Set<string>>(new Set());
   const [typedMessage, setTypedMessage] = useState('');
   const [searchFriendName, setSearchFriendName] = useState('');
 
@@ -407,6 +411,34 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
     setFriends(updatedFriends);
     localStorage.setItem(`friends_list_${profile.id}`, JSON.stringify(updatedFriends));
   };
+
+  // Track real-time online users across the platform so Messenger shows live green dots
+  useEffect(() => {
+    const client = getRoomClient();
+    if (!client || !profile.id) return;
+    const ch = client.channel('platform-online-users', {
+      config: { presence: { key: profile.id } },
+    });
+    ch.on('presence', { event: 'sync' }, () => {
+      const state = ch.presenceState() as Record<string, any[]>;
+      const names = new Set<string>();
+      Object.values(state).forEach((arr) => {
+        const entry = arr?.[0];
+        if (entry?.username) names.add(String(entry.username).toLowerCase());
+      });
+      setOnlineFriendNames(names);
+    }).subscribe(async (status) => {
+      if (status === 'SUBSCRIBED') {
+        await ch.track({ id: profile.id, username: profile.username });
+      }
+    });
+    return () => {
+      try {
+        void ch.untrack();
+        void client.removeChannel(ch);
+      } catch {}
+    };
+  }, [profile.id, profile.username]);
 
   // Load friends from Supabase (cross-device) + localStorage fallback
   useEffect(() => {
@@ -1068,8 +1100,8 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
     if (activeGame === 'ludo') {
       const role = cafeRoomConfig?.role || ludoRoomConfig?.role || 'player';
       const players = cafeRoomConfig?.playerCount || ludoRoomConfig?.playerCount || 4;
-      const pieces = ludoRoomConfig?.pieceCount || 4;
-      const winRule = ludoRoomConfig?.winRule || 'all';
+      const pieces = cafeRoomConfig?.pieceCount || ludoRoomConfig?.pieceCount || 4;
+      const winRule = cafeRoomConfig?.winRule || ludoRoomConfig?.winRule || 'all';
       const stake = cafeRoomConfig?.entryFee || ludoRoomConfig?.entryFee || 50;
       const roomIdParam = encodeURIComponent(cafeRoomConfig?.roomId || ludoRoomConfig?.roomId || `ludo-${p.id.slice(0, 6)}`);
       const roomName = encodeURIComponent(cafeRoomConfig?.roomName || ludoRoomConfig?.roomName || 'Ludo Room');
@@ -1680,6 +1712,9 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
                         <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 scrollbar-thin">
                           {friends.map((friend) => {
                             const isActive = activeChatFriendId === friend.id;
+                            const isOnline =
+                              onlineFriendNames.has(friend.name.toLowerCase()) ||
+                              friend.status === 'online';
                             return (
                               <div
                                 key={friend.id}
@@ -1690,11 +1725,24 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
                                   }`}
                               >
                                 <div className="flex items-center gap-2 min-w-0">
-                                  <img src={friend.avatar} alt="Avatar" className="w-7 h-7 rounded-full bg-slate-900 border border-slate-800" />
+                                  <div className="relative shrink-0">
+                                    <img src={friend.avatar} alt="Avatar" className="w-8 h-8 rounded-full bg-slate-900 border border-slate-800 object-cover" />
+                                    <span
+                                      className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-slate-950 ${
+                                        isOnline
+                                          ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]'
+                                          : 'bg-slate-600'
+                                      }`}
+                                      title={isOnline ? (lang === 'ar' ? 'متصل الآن' : 'Online') : (lang === 'ar' ? 'غير متصل' : 'Offline')}
+                                    />
+                                  </div>
                                   <div className="min-w-0">
                                     <p className={`font-bold truncate ${friend.blocked ? 'text-slate-500 line-through font-normal' : 'text-slate-200'}`}>
                                       {friend.name}
                                     </p>
+                                    <span className={`text-[9px] font-bold ${isOnline ? 'text-emerald-400' : 'text-slate-500'}`}>
+                                      {isOnline ? (lang === 'ar' ? 'متصل الآن' : 'Online') : (lang === 'ar' ? 'أوفلاين' : 'Offline')}
+                                    </span>
                                   </div>
                                 </div>
 
@@ -1905,6 +1953,7 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
                   }
                 : undefined
           }
+          onAddFriend={handleAddFriend}
           addToast={addToast}
           lang={lang}
         />
