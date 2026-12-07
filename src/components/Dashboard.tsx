@@ -1121,9 +1121,12 @@ export default function Dashboard({ profile, dailyQuest, onUpdate, onLogout, add
       const mmPlayersParam = cafeRoomConfig?.mmPlayers?.length
         ? `&mmPlayers=${encodeURIComponent(JSON.stringify(cafeRoomConfig.mmPlayers))}`
         : '';
+      const friendsParam = friends.length
+        ? `&friends=${encodeURIComponent(friends.map((f) => f.name).join(','))}`
+        : '';
       const ludoBase = GAMES_CONFIG.find(g => g.key === 'ludo')?.embedUrl || 'https://game-ludo-mgp.vercel.app';
       const ludoSep = ludoBase.includes('?') ? '&' : '?';
-      return `${ludoBase}${ludoSep}userId=${p.id}&username=${encodeURIComponent(p.username)}&avatar=${encodeURIComponent(resolvedUserAvatar)}&lang=${lang}&autoStart=true&role=${role}&players=${players}&pieces=${pieces}&winRule=${winRule}&stake=${stake}&roomId=${roomIdParam}&roomName=${roomName}&isHost=${isHost}&hostId=${hostId}&hostName=${hostName}&hostAvatar=${hostAvatar}&goldCoins=${p.gold_coins}${skinParam}${announceParam}${matchModeParam}${mmPlayersParam}`;
+      return `${ludoBase}${ludoSep}userId=${p.id}&username=${encodeURIComponent(p.username)}&avatar=${encodeURIComponent(resolvedUserAvatar)}&lang=${lang}&autoStart=true&role=${role}&players=${players}&pieces=${pieces}&winRule=${winRule}&stake=${stake}&roomId=${roomIdParam}&roomName=${roomName}&isHost=${isHost}&hostId=${hostId}&hostName=${hostName}&hostAvatar=${hostAvatar}&goldCoins=${p.gold_coins}${skinParam}${announceParam}${matchModeParam}${mmPlayersParam}${friendsParam}`;
     }
 
     if (['domino', 'backgammon', 'chess', 'uno', 'estimation'].includes(activeGame)) {
